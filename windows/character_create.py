@@ -269,14 +269,8 @@ class CharacterCreateWindow(QWidget):
 
         form.addRow("Strength:", self.strength_box)
         form.addRow("Dexterity:", self.dexterity_box)
-        form.addRow(
-            "Constitution:",
-            self.constitution_box
-        )
-        form.addRow(
-            "Intelligence:",
-            self.intelligence_box
-        )
+        form.addRow("Constitution:", self.constitution_box)
+        form.addRow("Intelligence:", self.intelligence_box)
         form.addRow("Wisdom:", self.wisdom_box)
         form.addRow("Charisma:", self.charisma_box)
 

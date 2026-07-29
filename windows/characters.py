@@ -1,6 +1,6 @@
 # Author: Matthew Willingham
 # Date: 07/27/2026
-# Description: Character manager page for D&D Character Manager
+# Description: Character Manager page for D&D Character Manager
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -159,7 +159,7 @@ class CharactersWindow(QWidget):
 
         self.setLayout(main_layout)
 
-        # ------------- Main Styling -------------
+        # ------------- Styling -------------
 
         self.setStyleSheet("""
             QWidget {
@@ -241,14 +241,11 @@ class CharactersWindow(QWidget):
             }
         """)
 
-    # ------------- Character Table -------------
+    # ------------- Character Table Functions-------------
 
     def add_character(self, character):
         """
-        Adds a character to the list and refreshes the table.
-
-        The character argument should be a dictionary containing:
-        name, level, race, class, and subclass.
+        Adds a character to the list and refreshes the table
         """
 
         self.characters.append(character)
@@ -256,7 +253,7 @@ class CharactersWindow(QWidget):
 
     def load_characters(self):
         """
-        Clears the table and displays every character in the list.
+        Clears the table and displays every character in the list
         """
 
         self.character_table.setRowCount(0)
