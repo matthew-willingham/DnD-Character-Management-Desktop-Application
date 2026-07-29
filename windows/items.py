@@ -1,0 +1,343 @@
+# Author: Matthew Willingham
+# Date: 07/27/2026
+# Description: Items page for D&D Character Manager
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QHBoxLayout,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QAbstractItemView,
+    QDialog,
+)
+
+from windows.profile_logout import ProfileLogout
+
+
+class ItemsWindow(QWidget):
+    def __init__(self, username):
+        super().__init__()
+
+        self.username = username
+
+        self.items = []
+
+        self.setWindowTitle(
+            "D&D Character Manager - Items"
+        )
+        self.setFixedSize(900, 600)
+
+        self.build_ui()
+        self.load_items()
+
+    def build_ui(self):
+        main_layout = QVBoxLayout()
+
+        main_layout.setContentsMargins(40, 20, 40, 25)
+        main_layout.setSpacing(10)
+
+        # ------------- Header -------------
+
+        header_layout = QHBoxLayout()
+
+        self.back_button = QPushButton("←")
+        self.back_button.setFixedSize(60, 50)
+        self.back_button.clicked.connect(
+            self.return_to_dashboard
+        )
+
+        title = QLabel("Item Manager")
+        title.setAlignment(Qt.AlignCenter)
+
+        title.setStyleSheet("""
+            font-size: 32px;
+            font-weight: bold;
+        """)
+
+        self.profile_button = QPushButton("Profile\nIcon")
+        self.profile_button.setFixedSize(65, 65)
+        self.profile_button.clicked.connect(
+            self.open_profile
+        )
+
+        header_layout.addWidget(self.back_button)
+        header_layout.addStretch()
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        header_layout.addWidget(self.profile_button)
+
+        main_layout.addLayout(header_layout)
+        main_layout.addSpacing(20)
+
+        # ------------- Saved Items -------------
+
+        saved_label = QLabel("Saved items:")
+
+        saved_label.setStyleSheet("""
+            font-size: 18px;
+        """)
+
+        main_layout.addWidget(saved_label)
+
+        # ------------- Table -------------
+
+        self.item_table = QTableWidget()
+
+        self.item_table.setColumnCount(5)
+
+        self.item_table.setHorizontalHeaderLabels([
+            "Name",
+            "Type",
+            "Rarity",
+            "Value",
+            "Weight",
+        ])
+
+        self.item_table.setRowCount(0)
+
+        self.item_table.setFixedHeight(200)
+
+        self.item_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.Stretch
+        )
+
+        self.item_table.verticalHeader().setVisible(False)
+
+        self.item_table.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
+
+        self.item_table.setSelectionMode(
+            QAbstractItemView.SingleSelection
+        )
+
+        self.item_table.setEditTriggers(
+            QAbstractItemView.NoEditTriggers
+        )
+
+        self.item_table.cellDoubleClicked.connect(
+            self.open_selected_item
+        )
+
+        main_layout.addWidget(self.item_table)
+
+        main_layout.addStretch()
+
+        # ------------- Divider -------------
+
+        divider = QLabel()
+        divider.setFixedHeight(2)
+
+        divider.setStyleSheet("""
+            background-color: #888888;
+        """)
+
+        main_layout.addWidget(divider)
+        main_layout.addSpacing(10)
+
+        # ------------- Create Item -------------
+
+        create_layout = QHBoxLayout()
+
+        create_message = QLabel(
+            "Select this button to create an item!  ------→"
+        )
+
+        create_message.setStyleSheet("""
+            font-size: 17px;
+        """)
+
+        self.create_button = QPushButton("+")
+        self.create_button.setFixedSize(70, 70)
+        self.create_button.clicked.connect(
+            self.open_item_creator
+        )
+
+        create_layout.addStretch()
+        create_layout.addWidget(create_message)
+        create_layout.addSpacing(20)
+        create_layout.addWidget(self.create_button)
+        create_layout.addStretch()
+
+        main_layout.addLayout(create_layout)
+
+        self.setLayout(main_layout)
+
+        # ------------- Styling -------------
+
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #d9d9d9;
+                font-size: 16px;
+            }
+
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                padding: 6px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+
+            QTableWidget {
+                background-color: white;
+                border: 1px solid #999999;
+                gridline-color: #cccccc;
+                font-size: 15px;
+            }
+
+            QHeaderView::section {
+                background-color: white;
+                border: 1px solid #bbbbbb;
+                padding: 8px;
+                font-weight: bold;
+            }
+
+            QTableWidget::item {
+                padding: 7px;
+            }
+
+            QTableWidget::item:selected {
+                background-color: #bcbcbc;
+                color: black;
+            }
+        """)
+
+        self.profile_button.setStyleSheet("""
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                border-radius: 32px;
+                font-size: 11px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+        """)
+
+        self.create_button.setStyleSheet("""
+            QPushButton {
+                background-color: #202020;
+                border: none;
+                border-radius: 35px;
+                color: white;
+                font-size: 38px;
+                font-weight: bold;
+            }
+
+            QPushButton:hover {
+                background-color: #3a3a3a;
+            }
+
+            QPushButton:pressed {
+                background-color: #101010;
+            }
+        """)
+
+    # ------------- Item Table Functions -------------
+
+    def add_item(self, item):
+        self.items.append(item)
+        self.load_items()
+
+    def load_items(self):
+        self.item_table.setRowCount(0)
+
+        for item in self.items:
+            row = self.item_table.rowCount()
+            self.item_table.insertRow(row)
+
+            self.item_table.setItem(
+                row,
+                0,
+                QTableWidgetItem(item["name"])
+            )
+
+            self.item_table.setItem(
+                row,
+                1,
+                QTableWidgetItem(item["type"])
+            )
+
+            self.item_table.setItem(
+                row,
+                2,
+                QTableWidgetItem(item["rarity"])
+            )
+
+            self.item_table.setItem(
+                row,
+                3,
+                QTableWidgetItem(str(item["value"]))
+            )
+
+            self.item_table.setItem(
+                row,
+                4,
+                QTableWidgetItem(str(item["weight"]))
+            )
+
+    def open_selected_item(self, row, column):
+        if row < 0 or row >= len(self.items):
+            return
+
+        selected_item = self.items[row]
+
+        print("Selected item:", selected_item["name"])
+        print(selected_item)
+
+    # ------------- Profile -------------
+
+    def open_profile(self):
+        profile_popup = ProfileLogout(
+            self.username,
+            self
+        )
+
+        profile_popup.logout_button.clicked.connect(
+            profile_popup.accept
+        )
+
+        result = profile_popup.exec()
+
+        if result == QDialog.Accepted:
+            self.logout()
+
+    # ------------- Navigation -------------
+
+    def return_to_dashboard(self):
+        from windows.dashboard import DashboardWindow
+
+        self.dashboard_window = DashboardWindow(
+            self.username
+        )
+
+        self.dashboard_window.show()
+        self.close()
+
+    def open_item_creator(self):
+        print("Open item creator")
+
+    def logout(self):
+        from windows.login import LogInWindow
+
+        self.login_window = LogInWindow()
+        self.login_window.show()
+
+        self.close()

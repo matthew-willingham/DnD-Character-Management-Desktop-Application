@@ -1,0 +1,513 @@
+# Author: Matthew Willingham
+# Date: 07/27/2026
+# Description: Character creation page for D&D Character Manager
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget,
+    QLabel,
+    QPushButton,
+    QLineEdit,
+    QComboBox,
+    QSpinBox,
+    QAbstractSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QFormLayout,
+    QMessageBox,
+    QDialog,
+)
+
+from data.character_data import RACES, CLASSES
+from windows.profile_logout import ProfileLogout
+
+
+class CharacterCreateWindow(QWidget):
+    def __init__(self, username, character_manager):
+        super().__init__()
+
+        self.username = username
+        self.character_manager = character_manager
+
+        self.setWindowTitle(
+            "D&D Character Manager - Character Creator"
+        )
+        self.setFixedSize(900, 600)
+
+        self.build_ui()
+
+    def build_ui(self):
+        main_layout = QVBoxLayout()
+
+        main_layout.setContentsMargins(40, 20, 40, 25)
+        main_layout.setSpacing(15)
+
+        # ---------------- Header ----------------
+
+        header_layout = QHBoxLayout()
+
+        self.back_button = QPushButton("←")
+        self.back_button.setFixedSize(60, 50)
+        self.back_button.clicked.connect(
+            self.return_to_characters
+        )
+
+        title = QLabel("Character Creator")
+        title.setAlignment(Qt.AlignCenter)
+
+        title.setStyleSheet("""
+            font-size: 32px;
+            font-weight: bold;
+        """)
+
+        self.profile_button = QPushButton("Profile\nIcon")
+        self.profile_button.setFixedSize(65, 65)
+        self.profile_button.clicked.connect(
+            self.open_profile
+        )
+
+        header_layout.addWidget(self.back_button)
+        header_layout.addStretch()
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        header_layout.addWidget(self.profile_button)
+
+        main_layout.addLayout(header_layout)
+
+        # ---------------- Character Name ----------------
+
+        name_layout = QHBoxLayout()
+
+        name_label = QLabel("Character Name:")
+
+        self.name_box = QLineEdit()
+        self.name_box.setPlaceholderText(
+            "Enter your character's name"
+        )
+        self.name_box.setMaximumWidth(450)
+
+        name_layout.addStretch()
+        name_layout.addWidget(name_label)
+        name_layout.addWidget(self.name_box)
+        name_layout.addStretch()
+
+        main_layout.addLayout(name_layout)
+
+        # ---------------- Tabs ----------------
+
+        self.tabs = QTabWidget()
+
+        self.race_tab = QWidget()
+        self.class_tab = QWidget()
+        self.skills_tab = QWidget()
+
+        self.tabs.addTab(self.race_tab, "Race")
+        self.tabs.addTab(self.class_tab, "Class")
+        self.tabs.addTab(self.skills_tab, "Skills / Spells")
+
+        self.build_race_tab()
+        self.build_class_tab()
+        self.build_skills_tab()
+
+        main_layout.addWidget(self.tabs)
+
+        # ---------------- Finish Button ----------------
+
+        finish_layout = QHBoxLayout()
+        finish_layout.addStretch()
+
+        self.finish_button = QPushButton("Finish")
+        self.finish_button.setFixedSize(110, 55)
+        self.finish_button.clicked.connect(
+            self.finish_character
+        )
+
+        finish_layout.addWidget(self.finish_button)
+
+        main_layout.addLayout(finish_layout)
+
+        self.setLayout(main_layout)
+
+        self.apply_styles()
+
+    # ---------------- Race Tab ----------------
+
+    def build_race_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(100, 55, 100, 55)
+
+        form = QFormLayout()
+        form.setSpacing(25)
+
+        self.race_box = QComboBox()
+        self.race_box.addItem("Select a race")
+        self.race_box.addItems(RACES.keys())
+
+        self.subrace_box = QComboBox()
+        self.subrace_box.addItem("Select a race first")
+
+        self.race_box.currentTextChanged.connect(
+            self.update_subraces
+        )
+
+        form.addRow("Race:", self.race_box)
+        form.addRow("Subrace:", self.subrace_box)
+
+        description = QLabel(
+            "Choose the race and subrace that defines your character."
+        )
+
+        description.setAlignment(Qt.AlignCenter)
+        description.setWordWrap(True)
+
+        layout.addLayout(form)
+        layout.addSpacing(35)
+        layout.addWidget(description)
+        layout.addStretch()
+
+        self.race_tab.setLayout(layout)
+
+    def update_subraces(self, race):
+        self.subrace_box.clear()
+
+        race_subraces = RACES.get(race)
+
+        if race_subraces is None:
+            self.subrace_box.addItem(
+                "Select a race first"
+            )
+            return
+
+        self.subrace_box.addItems(race_subraces)
+
+    # ---------------- Class Tab ----------------
+
+    def build_class_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(100, 45, 100, 45)
+
+        form = QFormLayout()
+        form.setSpacing(20)
+
+        self.class_box = QComboBox()
+        self.class_box.addItem("Select a class")
+        self.class_box.addItems(CLASSES.keys())
+
+        self.subclass_box = QComboBox()
+        self.subclass_box.addItem(
+            "Select a class first"
+        )
+
+        self.class_box.currentTextChanged.connect(
+            self.update_subclasses
+        )
+
+        self.level_box = QSpinBox()
+        self.level_box.setRange(1, 20)
+        self.level_box.setValue(1)
+        self.level_box.setButtonSymbols(
+            QAbstractSpinBox.UpDownArrows
+        )
+
+        form.addRow("Class:", self.class_box)
+        form.addRow("Subclass:", self.subclass_box)
+        form.addRow("Level:", self.level_box)
+
+        description = QLabel(
+            "Choose your character's class, subclass, "
+            "and current level."
+        )
+
+        description.setAlignment(Qt.AlignCenter)
+        description.setWordWrap(True)
+
+        layout.addLayout(form)
+        layout.addSpacing(30)
+        layout.addWidget(description)
+        layout.addStretch()
+
+        self.class_tab.setLayout(layout)
+
+    def update_subclasses(self, character_class):
+        self.subclass_box.clear()
+
+        class_subclasses = CLASSES.get(
+            character_class
+        )
+
+        if class_subclasses is None:
+            self.subclass_box.addItem(
+                "Select a class first"
+            )
+            return
+
+        self.subclass_box.addItems(
+            class_subclasses
+        )
+
+    # ---------------- Skills/Spells Tab ----------------
+
+    def build_skills_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(100, 30, 100, 30)
+
+        instructions = QLabel(
+            "Enter your character's ability scores."
+        )
+        instructions.setAlignment(Qt.AlignCenter)
+
+        form = QFormLayout()
+        form.setSpacing(10)
+
+        self.strength_box = self.create_ability_box()
+        self.dexterity_box = self.create_ability_box()
+        self.constitution_box = self.create_ability_box()
+        self.intelligence_box = self.create_ability_box()
+        self.wisdom_box = self.create_ability_box()
+        self.charisma_box = self.create_ability_box()
+
+        form.addRow("Strength:", self.strength_box)
+        form.addRow("Dexterity:", self.dexterity_box)
+        form.addRow(
+            "Constitution:",
+            self.constitution_box
+        )
+        form.addRow(
+            "Intelligence:",
+            self.intelligence_box
+        )
+        form.addRow("Wisdom:", self.wisdom_box)
+        form.addRow("Charisma:", self.charisma_box)
+
+        layout.addWidget(instructions)
+        layout.addSpacing(15)
+        layout.addLayout(form)
+        layout.addStretch()
+
+        self.skills_tab.setLayout(layout)
+
+    def create_ability_box(self):
+        ability_box = QSpinBox()
+
+        ability_box.setRange(1, 30)
+        ability_box.setValue(10)
+
+        ability_box.setButtonSymbols(
+            QAbstractSpinBox.UpDownArrows
+        )
+
+        return ability_box
+
+    # ---------------- Complete ----------------
+
+    def finish_character(self):
+        character_name = self.name_box.text().strip()
+
+        race = self.race_box.currentText()
+        subrace = self.subrace_box.currentText()
+
+        character_class = self.class_box.currentText()
+        subclass = self.subclass_box.currentText()
+
+        level = self.level_box.value()
+
+        if character_name == "":
+            QMessageBox.warning(
+                self,
+                "Missing Character Name",
+                "Please enter a name for your character."
+            )
+
+            self.name_box.setFocus()
+            return
+
+        if race == "Select a race":
+            QMessageBox.warning(
+                self,
+                "Missing Race",
+                "Please select a race."
+            )
+
+            self.tabs.setCurrentWidget(
+                self.race_tab
+            )
+            return
+
+        if character_class == "Select a class":
+            QMessageBox.warning(
+                self,
+                "Missing Class",
+                "Please select a class."
+            )
+
+            self.tabs.setCurrentWidget(
+                self.class_tab
+            )
+            return
+
+        strength = self.strength_box.value()
+        dexterity = self.dexterity_box.value()
+        constitution = self.constitution_box.value()
+        intelligence = self.intelligence_box.value()
+        wisdom = self.wisdom_box.value()
+        charisma = self.charisma_box.value()
+
+        summary = (
+            f"Name: {character_name}\n"
+            f"Race: {race}\n"
+            f"Subrace: {subrace}\n"
+            f"Class: {character_class}\n"
+            f"Subclass: {subclass}\n"
+            f"Level: {level}\n\n"
+            f"Strength: {strength}\n"
+            f"Dexterity: {dexterity}\n"
+            f"Constitution: {constitution}\n"
+            f"Intelligence: {intelligence}\n"
+            f"Wisdom: {wisdom}\n"
+            f"Charisma: {charisma}"
+        )
+
+        result = QMessageBox.question(
+            self,
+            "Create Character?",
+            "Please review your character:\n\n"
+            f"{summary}\n\n"
+            "Would you like to create this character?",
+            QMessageBox.Yes | QMessageBox.No,
+        )
+
+        if result == QMessageBox.Yes:
+            print("Character created:")
+            print(summary)
+
+            QMessageBox.information(
+                self,
+                "Character Created",
+                f"{character_name} was created successfully!"
+            )
+
+            new_character = {
+                "name": character_name,
+                "level": level,
+                "race": race,
+                "class": character_class,
+                "subclass": subclass,
+            }
+
+            self.character_manager.add_character(new_character)
+            self.character_manager.show()
+            self.close()
+
+    # ---------------- Navigation ----------------
+
+    def return_to_characters(self):
+        self.character_manager.show()
+        self.close()
+
+    def open_profile(self):
+        profile_popup = ProfileLogout(
+            self.username,
+            self
+        )
+
+        profile_popup.logout_button.clicked.connect(
+            profile_popup.accept
+        )
+
+        result = profile_popup.exec()
+
+        if result == QDialog.Accepted:
+            self.logout()
+
+    def logout(self):
+        from windows.login import LogInWindow
+
+        self.login_window = LogInWindow()
+        self.login_window.show()
+
+        self.close()
+
+    # ---------------- Styling ----------------
+
+    def apply_styles(self):
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #d9d9d9;
+                font-size: 17px;
+            }
+
+            QLineEdit,
+            QComboBox {
+                background-color: white;
+                border: 1px solid #777777;
+                padding: 6px;
+                min-height: 26px;
+            }
+
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                padding: 6px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+
+            QTabWidget::pane {
+                background-color: white;
+                border: 2px solid #888888;
+            }
+
+            QTabBar::tab {
+                background-color: #eeeeee;
+                border: 1px solid #888888;
+                padding: 10px 35px;
+            }
+
+            QTabBar::tab:selected {
+                background-color: white;
+                font-weight: bold;
+            }
+        """)
+
+        self.profile_button.setStyleSheet("""
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                border-radius: 32px;
+                font-size: 11px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+        """)
+
+        self.finish_button.setStyleSheet("""
+            QPushButton {
+                background-color: #55bb55;
+                border: 2px solid #388838;
+                border-radius: 27px;
+                color: white;
+                font-size: 16px;
+                font-weight: bold;
+            }
+
+            QPushButton:hover {
+                background-color: #67cc67;
+            }
+
+            QPushButton:pressed {
+                background-color: #419941;
+            }
+        """)

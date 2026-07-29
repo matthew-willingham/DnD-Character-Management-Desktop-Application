@@ -1,0 +1,358 @@
+# Author: Matthew Willingham
+# Date: 07/27/2026
+# Description: Character manager page for D&D Character Manager
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QHBoxLayout,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QAbstractItemView,
+    QDialog,
+)
+
+from windows.profile_logout import ProfileLogout
+
+
+class CharactersWindow(QWidget):
+    def __init__(self, username):
+        super().__init__()
+
+        self.username = username
+
+        self.characters = []
+
+        self.setWindowTitle("D&D Character Manager - Characters")
+        self.setFixedSize(900, 600)
+
+        self.build_ui()
+
+    def build_ui(self):
+        main_layout = QVBoxLayout()
+
+        main_layout.setContentsMargins(40, 20, 40, 25)
+        main_layout.setSpacing(10)
+
+        # ------------- Header -------------
+
+        header_layout = QHBoxLayout()
+
+        self.back_button = QPushButton("←")
+        self.back_button.setFixedSize(60, 50)
+        self.back_button.clicked.connect(self.return_to_dashboard)
+
+        title = QLabel("Character Manager")
+        title.setAlignment(Qt.AlignCenter)
+
+        title.setStyleSheet("""
+            font-size: 32px;
+            font-weight: bold;
+        """)
+
+        self.profile_button = QPushButton("Profile\nIcon")
+        self.profile_button.setFixedSize(65, 65)
+        self.profile_button.clicked.connect(self.open_profile)
+
+        header_layout.addWidget(self.back_button)
+        header_layout.addStretch()
+        header_layout.addWidget(title)
+        header_layout.addStretch()
+        header_layout.addWidget(self.profile_button)
+
+        main_layout.addLayout(header_layout)
+        main_layout.addSpacing(20)
+
+        # ------------- Saved Characters -------------
+
+        saved_label = QLabel("Saved characters:")
+
+        saved_label.setStyleSheet("""
+            font-size: 18px;
+        """)
+
+        main_layout.addWidget(saved_label)
+
+        # ------------- Table -------------
+
+        self.character_table = QTableWidget()
+
+        self.character_table.setColumnCount(5)
+
+        self.character_table.setHorizontalHeaderLabels([
+            "Name",
+            "Level",
+            "Race",
+            "Class",
+            "Subclass",
+        ])
+
+        self.character_table.setRowCount(0)
+
+        self.character_table.setFixedHeight(115)
+
+        self.character_table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.Stretch
+        )
+
+        self.character_table.verticalHeader().setVisible(False)
+
+        self.character_table.setSelectionBehavior(
+            QAbstractItemView.SelectRows
+        )
+
+        self.character_table.setSelectionMode(
+            QAbstractItemView.SingleSelection
+        )
+
+        self.character_table.setEditTriggers(
+            QAbstractItemView.NoEditTriggers
+        )
+
+        self.character_table.cellDoubleClicked.connect(
+            self.open_selected_character
+        )
+
+        main_layout.addWidget(self.character_table)
+
+        main_layout.addStretch()
+
+        # ------------- Description -------------
+
+        description = QLabel()
+        description.setFixedHeight(2)
+
+        description.setStyleSheet("""
+            background-color: #888888;
+        """)
+
+        main_layout.addWidget(description)
+        main_layout.addSpacing(10)
+
+        create_layout = QHBoxLayout()
+
+        create_message = QLabel(
+            "Select this button to create a character!  ------→"
+        )
+
+        create_message.setStyleSheet("""
+            font-size: 17px;
+        """)
+
+        self.create_button = QPushButton("+")
+        self.create_button.setFixedSize(70, 70)
+        self.create_button.clicked.connect(
+            self.open_character_creator
+        )
+
+        create_layout.addStretch()
+        create_layout.addWidget(create_message)
+        create_layout.addSpacing(20)
+        create_layout.addWidget(self.create_button)
+        create_layout.addStretch()
+
+        main_layout.addLayout(create_layout)
+
+        self.setLayout(main_layout)
+
+        # ------------- Main Styling -------------
+
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #d9d9d9;
+                font-size: 16px;
+            }
+
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                padding: 6px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+
+            QTableWidget {
+                background-color: white;
+                border: 1px solid #999999;
+                gridline-color: #cccccc;
+                font-size: 15px;
+            }
+
+            QHeaderView::section {
+                background-color: white;
+                border: 1px solid #bbbbbb;
+                padding: 8px;
+                font-weight: bold;
+            }
+
+            QTableWidget::item {
+                padding: 7px;
+            }
+
+            QTableWidget::item:selected {
+                background-color: #bcbcbc;
+                color: black;
+            }
+        """)
+
+        self.profile_button.setStyleSheet("""
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                border-radius: 32px;
+                font-size: 11px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+        """)
+
+        self.create_button.setStyleSheet("""
+            QPushButton {
+                background-color: #202020;
+                border: none;
+                border-radius: 35px;
+                color: white;
+                font-size: 38px;
+                font-weight: bold;
+            }
+
+            QPushButton:hover {
+                background-color: #3a3a3a;
+            }
+
+            QPushButton:pressed {
+                background-color: #101010;
+            }
+        """)
+
+    # ------------- Character Table -------------
+
+    def add_character(self, character):
+        """
+        Adds a character to the list and refreshes the table.
+
+        The character argument should be a dictionary containing:
+        name, level, race, class, and subclass.
+        """
+
+        self.characters.append(character)
+        self.load_characters()
+
+    def load_characters(self):
+        """
+        Clears the table and displays every character in the list.
+        """
+
+        self.character_table.setRowCount(0)
+
+        for character in self.characters:
+            row = self.character_table.rowCount()
+            self.character_table.insertRow(row)
+
+            self.character_table.setItem(
+                row,
+                0,
+                QTableWidgetItem(character["name"])
+            )
+
+            self.character_table.setItem(
+                row,
+                1,
+                QTableWidgetItem(str(character["level"]))
+            )
+
+            self.character_table.setItem(
+                row,
+                2,
+                QTableWidgetItem(character["race"])
+            )
+
+            self.character_table.setItem(
+                row,
+                3,
+                QTableWidgetItem(character["class"])
+            )
+
+            self.character_table.setItem(
+                row,
+                4,
+                QTableWidgetItem(character["subclass"])
+            )
+
+    # ------------- Profile -------------
+
+    def open_profile(self):
+        profile_logout = ProfileLogout(
+            self.username,
+            self
+        )
+
+        profile_logout.logout_button.clicked.connect(
+            profile_logout.accept
+        )
+
+        result = profile_logout.exec()
+
+        if result == QDialog.Accepted:
+            self.logout()
+
+    # ------------- Navigation -------------
+
+    def return_to_dashboard(self):
+        from windows.dashboard import DashboardWindow
+
+        self.dashboard_window = DashboardWindow(
+            self.username
+        )
+
+        self.dashboard_window.show()
+        self.close()
+
+    def open_character_creator(self):
+        from windows.character_create import CharacterCreateWindow
+
+        self.character_create_window = CharacterCreateWindow(
+            self.username,
+            self
+        )
+
+        self.character_create_window.show()
+
+        self.hide()
+
+    def open_selected_character(self, row, column):
+        character_name_item = self.character_table.item(
+            row,
+            0
+        )
+
+        if character_name_item is None:
+            return
+
+        character_name = character_name_item.text()
+
+        print("Selected character:", character_name)
+
+    def logout(self):
+        from windows.login import LogInWindow
+
+        self.login_window = LogInWindow()
+        self.login_window.show()
+
+        self.close()
