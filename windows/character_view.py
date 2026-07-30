@@ -22,6 +22,9 @@ from windows.profile_logout import ProfileLogout
 
 
 class CharacterViewWindow(QWidget):
+    """
+    Window used to display information for a single character
+    """
     def __init__(
         self,
         username,
@@ -42,6 +45,9 @@ class CharacterViewWindow(QWidget):
         self.build_ui()
 
     def build_ui(self):
+        """
+        Creates the main layout and widgets
+        """
         main_layout = QVBoxLayout()
 
         main_layout.setContentsMargins(35, 20, 35, 25)
@@ -259,6 +265,9 @@ class CharacterViewWindow(QWidget):
     # ---------------- Abilities Tab ----------------
 
     def build_abilities_tab(self):
+        """
+        Creates the abilities tab for the character
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
         layout.setSpacing(20)
@@ -285,6 +294,7 @@ class CharacterViewWindow(QWidget):
                 10
             )
 
+            # Calculates the D&D ability modifier for the associated ability
             modifier = self.calculate_modifier(score)
 
             ability_panel = QWidget()
@@ -404,11 +414,17 @@ class CharacterViewWindow(QWidget):
         self.abilities_tab.setLayout(layout)
 
     def calculate_modifier(self, score):
+        """
+        Calculates the ability modifier value
+        """
         return (score - 10) // 2
 
     # ---------------- Actions Tab ----------------
 
     def build_actions_tab(self):
+        """
+        Creates the Actions and Spells tab
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
 
@@ -477,6 +493,9 @@ class CharacterViewWindow(QWidget):
     # ---------------- Inventory Tab ----------------
 
     def build_inventory_tab(self):
+        """
+        Creates the Inventory tab
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
 
@@ -518,6 +537,9 @@ class CharacterViewWindow(QWidget):
     # ---------------- Notes Tab ----------------
 
     def build_notes_tab(self):
+        """
+        Creates the Notes tab
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
 
@@ -567,6 +589,9 @@ class CharacterViewWindow(QWidget):
         self.notes_tab.setLayout(layout)
 
     def save_notes(self):
+        """
+        Saves the character's notes
+        """
         self.character["notes"] = (
             self.notes_box.toPlainText()
         )
@@ -581,6 +606,9 @@ class CharacterViewWindow(QWidget):
     # ---------------- Character Editing ----------------
 
     def edit_character(self):
+        """
+        Current placeholder, will direct to character editing screen later
+        """
         QMessageBox.information(
             self,
             "Edit Character",
@@ -590,6 +618,9 @@ class CharacterViewWindow(QWidget):
     # ---------------- Profile ----------------
 
     def open_profile(self):
+        """
+        Opens the profile and logout dialog box
+        """
         profile_popup = ProfileLogout(
             self.username,
             self
@@ -607,10 +638,16 @@ class CharacterViewWindow(QWidget):
     # ---------------- Navigation ----------------
 
     def return_to_characters(self):
+        """
+        Returns to the Characters window (characters.py)
+        """
         self.character_manager.show()
         self.close()
 
     def logout(self):
+        """
+        Returns to the login screen, logging the user out        
+        """
         from windows.login import LogInWindow
 
         self.login_window = LogInWindow()
