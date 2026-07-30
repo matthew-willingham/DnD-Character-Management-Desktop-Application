@@ -19,7 +19,13 @@ from PySide6.QtWidgets import (
 )
 
 class LogInWindow(QWidget):
+    """
+    Window used for login, account creation, and user authentication
+    """
     def __init__(self):
+        """
+        Initializes the login window
+        """
         super().__init__()
 
         self.setWindowTitle("D&D Desktop Application")
@@ -28,12 +34,15 @@ class LogInWindow(QWidget):
         self.build_ui()
 
     def build_ui(self):
-
+        """
+        Creates the login window user interface
+        """
         main_layout = QVBoxLayout()
         main_layout.setAlignment(Qt.AlignTop)
         main_layout.setContentsMargins(80, 40, 80, 40)
 
         # ------------- Title -------------
+
         title = QLabel("D&D Desktop Application")
         title.setAlignment(Qt.AlignCenter)
 
@@ -68,6 +77,7 @@ class LogInWindow(QWidget):
         password_label.setFixedWidth(140)
 
         self.password_box = QLineEdit()
+        # Hides the password characters as the user types
         self.password_box.setEchoMode(QLineEdit.Password)
         self.password_box.setFixedWidth(400)
 
@@ -138,9 +148,13 @@ class LogInWindow(QWidget):
         """)
 
     def handle_login(self):
+        """
+        Validates the login form and authenticates the user
+        """
         username = self.username_box.text().strip()
         password = self.password_box.text()
 
+        # Both fields are required before it trys to authenticate
         if username == "" or password == "":
             QMessageBox.warning(
                 self,
@@ -161,10 +175,12 @@ class LogInWindow(QWidget):
                 "The username or password is incorrect."
             )
 
+            # Clears the password so the user only needs to type the password again
             self.password_box.clear()
             self.password_box.setFocus()
             return
 
+        # Passes the authenticated user's information to the dashboard
         self.dashboard_window = DashboardWindow(
             user["user_id"],
             user["username"]
@@ -174,6 +190,9 @@ class LogInWindow(QWidget):
         self.close()
 
     def handle_create_account(self):
+        """
+        Validates the form and attempts to create a new user account
+        """
         username = self.username_box.text().strip()
         password = self.password_box.text()
 
