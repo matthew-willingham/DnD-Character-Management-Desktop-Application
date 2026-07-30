@@ -14,9 +14,10 @@ from PySide6.QtWidgets import (
 )
 
 class DashboardWindow(QWidget):
-    def __init__(self, username):
+    def __init__(self, user_id, username):
         super().__init__()
 
+        self.user_id = user_id
         self.username = username
 
         self.setWindowTitle("D&D Character Manager - Dashboard")
@@ -168,6 +169,7 @@ class DashboardWindow(QWidget):
         from windows.characters import CharactersWindow
 
         self.characters_window = CharactersWindow(
+            self.user_id,
             self.username
         )
 
@@ -178,6 +180,7 @@ class DashboardWindow(QWidget):
         from windows.items import ItemsWindow
 
         self.items_window = ItemsWindow(
+            self.user_id,
             self.username
         )
 
@@ -188,6 +191,7 @@ class DashboardWindow(QWidget):
         from windows.spells import SpellsWindow
 
         self.spells_window = SpellsWindow(
+            self.user_id,
             self.username
         )
 
@@ -198,6 +202,7 @@ class DashboardWindow(QWidget):
         from windows.homebrew import HomebrewWindow
 
         self.homebrew_window = HomebrewWindow(
+            self.user_id,
             self.username
         )
 

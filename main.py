@@ -6,10 +6,18 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 from windows.login import LogInWindow
+from data.database import initialize_database
 
-app = QApplication(sys.argv)
+def main():
 
-window = LogInWindow()
-window.show()
+    initialize_database()   
 
-sys.exit(app.exec())
+    app = QApplication(sys.argv)
+
+    window = LogInWindow()
+    window.show()
+
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    main()

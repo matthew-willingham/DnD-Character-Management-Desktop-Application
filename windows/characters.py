@@ -20,9 +20,10 @@ from windows.profile_logout import ProfileLogout
 
 
 class CharactersWindow(QWidget):
-    def __init__(self, username):
+    def __init__(self, user_id, username):
         super().__init__()
 
+        self.user_id = user_id
         self.username = username
 
         self.characters = []
@@ -315,6 +316,7 @@ class CharactersWindow(QWidget):
         from windows.dashboard import DashboardWindow
 
         self.dashboard_window = DashboardWindow(
+            self.user_id,
             self.username
         )
 

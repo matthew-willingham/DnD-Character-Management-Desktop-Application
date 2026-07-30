@@ -20,9 +20,10 @@ from windows.profile_logout import ProfileLogout
 
 
 class HomebrewWindow(QWidget):
-    def __init__(self, username):
+    def __init__(self, user_id, username):
         super().__init__()
 
+        self.user_id = user_id
         self.username = username
 
         self.homebrew_entries = []
@@ -328,6 +329,7 @@ class HomebrewWindow(QWidget):
         from windows.dashboard import DashboardWindow
 
         self.dashboard_window = DashboardWindow(
+            self.user_id,
             self.username
         )
 

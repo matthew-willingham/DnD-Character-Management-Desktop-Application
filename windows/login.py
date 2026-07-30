@@ -3,6 +3,10 @@
 # Description: Login page for D&D Character Manager
 
 from windows.dashboard import DashboardWindow
+from data.database import (
+    authenticate_user,
+    create_user,
+)
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget,
@@ -11,6 +15,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
     QHBoxLayout,
+    QMessageBox,
 )
 
 class LogInWindow(QWidget):
@@ -75,15 +80,21 @@ class LogInWindow(QWidget):
         main_layout.addSpacing(15)
         main_layout.addLayout(password_layout)
 
-        # ------------- Login Button -------------
+        # ------------- Login/Create Account Buttons -------------
 
         self.login_button = QPushButton("Login")
         self.login_button.setFixedWidth(150)
         self.login_button.clicked.connect(self.handle_login)
 
+        self.create_account_button = QPushButton("Create Account")
+        self.create_account_button.setFixedWidth(150)
+        self.create_account_button.clicked.connect(self.handle_create_account)
+
         button_layout = QHBoxLayout()
         button_layout.addStretch()
         button_layout.addWidget(self.login_button)
+        button_layout.addStretch()
+        button_layout.addWidget(self.create_account_button)
         button_layout.addStretch()
 
         main_layout.addSpacing(25)
@@ -127,14 +138,72 @@ class LogInWindow(QWidget):
         """)
 
     def handle_login(self):
-        username = self.username_box.text()
+        username = self.username_box.text().strip()
         password = self.password_box.text()
 
         if username == "" or password == "":
-            print("Please enter a username and password to login.")
+            QMessageBox.warning(
+                self,
+                "Missing Information",
+                "Please enter a username and password."
+            )
             return
 
-        self.dashboard_window = DashboardWindow(username)
-        self.dashboard_window.show()
+        user = authenticate_user(
+            username,
+            password
+        )
 
+        if user is None:
+            QMessageBox.warning(
+                self,
+                "Login Failed",
+                "The username or password is incorrect."
+            )
+
+            self.password_box.clear()
+            self.password_box.setFocus()
+            return
+
+        self.dashboard_window = DashboardWindow(
+            user["user_id"],
+            user["username"]
+        )
+
+        self.dashboard_window.show()
         self.close()
+
+    def handle_create_account(self):
+        username = self.username_box.text().strip()
+        password = self.password_box.text()
+
+        if username == "" or password == "":
+            QMessageBox.warning(
+                self,
+                "Missing Information:",
+                "Enter a username and password before "
+                "creating an account."
+            )
+
+        account_created, message = create_user(
+            username,
+            password
+        )
+
+        if not account_created:
+            QMessageBox.warning(
+                self,
+                "Account Not Created",
+                message
+            )
+
+            return
+
+        QMessageBox.information(
+            self,
+            "Account Created",
+            message + "\n\nYou can now log in."
+        )
+
+        self.password_box.clear()
+        self.password_box.setFocus()
