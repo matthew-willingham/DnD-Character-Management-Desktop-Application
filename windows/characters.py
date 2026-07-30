@@ -25,7 +25,13 @@ from data.database import (
 
 
 class CharactersWindow(QWidget):
+    """
+    Window used to manage the logged-in user's saved characters
+    """
     def __init__(self, user_id, username):
+        """
+        Initializes the character manager window
+        """
         super().__init__()
 
         self.user_id = user_id
@@ -39,6 +45,9 @@ class CharactersWindow(QWidget):
         self.load_characters()
 
     def build_ui(self):
+        """
+        Creates the character manager user interface
+        """
         main_layout = QVBoxLayout()
 
         main_layout.setContentsMargins(40, 20, 40, 25)
@@ -107,6 +116,7 @@ class CharactersWindow(QWidget):
 
         self.character_table.verticalHeader().setVisible(False)
 
+        # Allows selecting the entire row instead of a single cell
         self.character_table.setSelectionBehavior(
             QAbstractItemView.SelectRows
         )
@@ -119,6 +129,7 @@ class CharactersWindow(QWidget):
             QAbstractItemView.NoEditTriggers
         )
 
+        # Double-clicking opens the character_view page for the selected character
         self.character_table.cellDoubleClicked.connect(
             self.open_selected_character
         )
@@ -276,7 +287,9 @@ class CharactersWindow(QWidget):
     # ------------- Character Table Functions-------------
 
     def add_character(self, character):
-
+        """
+        Saves a newly created character and refreshes the table to populate them
+        """
         save_character(
             self.user_id,
             character
@@ -285,13 +298,16 @@ class CharactersWindow(QWidget):
         self.load_characters()
 
     def load_characters(self):
-
+        """
+        Loads all characters for the logged-in user into the table
+        """
         self.characters = get_characters(
             self.user_id
         )
 
         self.character_table.setRowCount(0)
 
+        # Inserts a row for each saved character
         for character in self.characters:
             row = self.character_table.rowCount()
             self.character_table.insertRow(row)
@@ -329,6 +345,9 @@ class CharactersWindow(QWidget):
     # ------------- Profile -------------
 
     def open_profile(self):
+        """
+        Opens the profile and logout dialog box
+        """
         profile_logout = ProfileLogout(
             self.username,
             self
@@ -340,12 +359,16 @@ class CharactersWindow(QWidget):
 
         result = profile_logout.exec()
 
+        # Accepting logs the user out
         if result == QDialog.Accepted:
             self.logout()
 
     # ------------- Navigation -------------
 
     def return_to_dashboard(self):
+        """
+        Returns to the Dashboard window (dashboard.py)
+        """
         from windows.dashboard import DashboardWindow
 
         self.dashboard_window = DashboardWindow(
@@ -357,8 +380,12 @@ class CharactersWindow(QWidget):
         self.close()
 
     def open_character_creator(self):
+        """
+        Opens the character creation window (character_create.py)
+        """
         from windows.character_create import CharacterCreateWindow
 
+        # Passed so the creator can return here after saving
         self.character_create_window = CharacterCreateWindow(
             self.username,
             self
@@ -369,6 +396,10 @@ class CharactersWindow(QWidget):
         self.hide()
 
     def open_selected_character(self, row, column):
+        """
+        Opens the character viewer for the selected character in the table
+        """
+        # Ignores invalid selections
         if row < 0 or row >= len(self.characters):
             return
 
@@ -376,6 +407,7 @@ class CharactersWindow(QWidget):
             CharacterViewWindow
         )
 
+        # Associates character with row in table
         selected_character = self.characters[row]
 
         self.character_view_window = (
@@ -390,10 +422,14 @@ class CharactersWindow(QWidget):
         self.hide()
 
     def delete_selected_character(self):
+        """
+        Deletes the currently selected after confirmation
+        """
         selected_row = (
             self.character_table.currentRow()
         )
 
+        # A row must be selected to be deleted. -1 is the default when nothing is selected
         if selected_row == -1:
             QMessageBox.warning(
                 self,
@@ -409,6 +445,7 @@ class CharactersWindow(QWidget):
 
         character_name = selected_character["name"]
 
+        # Confirmation before deleting the character
         answer = QMessageBox.question(
             self,
             "Delete Character",
@@ -421,6 +458,7 @@ class CharactersWindow(QWidget):
         if answer != QMessageBox.Yes:
             return
 
+        # Removes character from database
         delete_character(
             selected_character["id"],
             self.user_id
@@ -435,6 +473,9 @@ class CharactersWindow(QWidget):
         )
 
     def logout(self):
+        """
+        Returns to the login screen, logging the user out
+        """
         from windows.login import LogInWindow
 
         self.login_window = LogInWindow()
