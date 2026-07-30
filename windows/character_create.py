@@ -385,8 +385,18 @@ class CharacterCreateWindow(QWidget):
                 "name": character_name,
                 "level": level,
                 "race": race,
+                "subrace": subrace,
                 "class": character_class,
                 "subclass": subclass,
+                "strength": strength,
+                "dexterity": dexterity,
+                "constitution": constitution,
+                "intelligence": intelligence,
+                "wisdom": wisdom,
+                "charisma": charisma,
+                "spells": [],
+                "inventory": [],
+                "notes": "",
             }
 
             self.character_manager.add_character(new_character)

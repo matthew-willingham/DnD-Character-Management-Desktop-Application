@@ -334,17 +334,25 @@ class CharactersWindow(QWidget):
         self.hide()
 
     def open_selected_character(self, row, column):
-        character_name_item = self.character_table.item(
-            row,
-            0
-        )
-
-        if character_name_item is None:
+        if row < 0 or row >= len(self.characters):
             return
 
-        character_name = character_name_item.text()
+        from windows.character_view import (
+            CharacterViewWindow
+        )
 
-        print("Selected character:", character_name)
+        selected_character = self.characters[row]
+
+        self.character_view_window = (
+            CharacterViewWindow(
+                self.username,
+                selected_character,
+                self
+            )
+        )
+
+        self.character_view_window.show()
+        self.hide()
 
     def logout(self):
         from windows.login import LogInWindow
