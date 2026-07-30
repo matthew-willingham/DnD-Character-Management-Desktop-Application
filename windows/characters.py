@@ -14,9 +14,14 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QAbstractItemView,
     QDialog,
+    QMessageBox,
 )
-
 from windows.profile_logout import ProfileLogout
+from data.database import (
+    get_characters,
+    save_character,
+    delete_character,
+)
 
 
 class CharactersWindow(QWidget):
@@ -25,13 +30,13 @@ class CharactersWindow(QWidget):
 
         self.user_id = user_id
         self.username = username
-
         self.characters = []
 
         self.setWindowTitle("D&D Character Manager - Characters")
         self.setFixedSize(900, 600)
 
         self.build_ui()
+        self.load_characters()
 
     def build_ui(self):
         main_layout = QVBoxLayout()
@@ -150,13 +155,20 @@ class CharactersWindow(QWidget):
             self.open_character_creator
         )
 
-        create_layout.addStretch()
-        create_layout.addWidget(create_message)
-        create_layout.addSpacing(20)
-        create_layout.addWidget(self.create_button)
-        create_layout.addStretch()
+        self.delete_button = QPushButton("-")
+        self.delete_button.setFixedSize(70, 70)
+        self.delete_button.clicked.connect(
+            self.delete_selected_character
+        )
 
-        main_layout.addLayout(create_layout)
+        character_button_layout = QHBoxLayout()
+        character_button_layout.addStretch()
+        character_button_layout.addWidget(self.create_button)
+        character_button_layout.addSpacing(10)
+        character_button_layout.addWidget(self.delete_button)
+        character_button_layout.addStretch()
+
+        main_layout.addLayout(character_button_layout)
 
         self.setLayout(main_layout)
 
@@ -242,20 +254,41 @@ class CharactersWindow(QWidget):
             }
         """)
 
+        self.delete_button.setStyleSheet("""
+            QPushButton {
+                background-color: #202020;
+                border: none;
+                border-radius: 35px;
+                color: white;
+                font-size: 38px;
+                font-weight: bold;
+            }
+
+            QPushButton:hover {
+                background-color: #3a3a3a;
+            }
+
+            QPushButton:pressed {
+                background-color: #101010;
+            }
+        """)
+
     # ------------- Character Table Functions-------------
 
     def add_character(self, character):
-        """
-        Adds a character to the list and refreshes the table
-        """
 
-        self.characters.append(character)
+        save_character(
+            self.user_id,
+            character
+        )
+
         self.load_characters()
 
     def load_characters(self):
-        """
-        Clears the table and displays every character in the list
-        """
+
+        self.characters = get_characters(
+            self.user_id
+        )
 
         self.character_table.setRowCount(0)
 
@@ -355,6 +388,51 @@ class CharactersWindow(QWidget):
 
         self.character_view_window.show()
         self.hide()
+
+    def delete_selected_character(self):
+        selected_row = (
+            self.character_table.currentRow()
+        )
+
+        if selected_row == -1:
+            QMessageBox.warning(
+                self,
+                "No Character Selected",
+                "Please select a character to delete."
+            )
+
+            return
+
+        selected_character = (
+            self.characters[selected_row]
+        )
+
+        character_name = selected_character["name"]
+
+        answer = QMessageBox.question(
+            self,
+            "Delete Character",
+            f"Are you sure you want to delete "
+            f"{character_name}?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
+        if answer != QMessageBox.Yes:
+            return
+
+        delete_character(
+            selected_character["id"],
+            self.user_id
+        )
+
+        self.load_characters()
+
+        QMessageBox.information(
+            self,
+            "Character Deleted",
+            f"{character_name} was deleted."
+        )
 
     def logout(self):
         from windows.login import LogInWindow
