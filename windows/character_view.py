@@ -1,0 +1,591 @@
+# Author: Matthew Willingham
+# Date: 07/29/2026
+# Description: Character viewer page for D&D Character Manager
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QWidget,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QHBoxLayout,
+    QGridLayout,
+    QFormLayout,
+    QTabWidget,
+    QTextEdit,
+    QListWidget,
+    QGroupBox,
+    QMessageBox,
+    QDialog,
+)
+
+from windows.profile_logout import ProfileLogout
+
+
+class CharacterViewWindow(QWidget):
+    def __init__(
+        self,
+        username,
+        character,
+        character_manager
+    ):
+        super().__init__()
+
+        self.username = username
+        self.character = character
+        self.character_manager = character_manager
+
+        self.setWindowTitle(
+            "D&D Character Manager - Character Viewer"
+        )
+        self.setFixedSize(900, 600)
+
+        self.build_ui()
+
+    def build_ui(self):
+        main_layout = QVBoxLayout()
+
+        main_layout.setContentsMargins(35, 20, 35, 25)
+        main_layout.setSpacing(12)
+
+        # ---------------- Header ----------------
+
+        header_layout = QHBoxLayout()
+
+        self.back_button = QPushButton("←")
+        self.back_button.setFixedSize(60, 50)
+        self.back_button.clicked.connect(
+            self.return_to_characters
+        )
+
+        character_name = self.character.get(
+            "name",
+            "Unnamed Character"
+        )
+
+        character_level = self.character.get(
+            "level",
+            1
+        )
+
+        character_class = self.character.get(
+            "class",
+            "Unknown Class"
+        )
+
+        character_subclass = self.character.get(
+            "subclass",
+            ""
+        )
+
+        if character_subclass:
+            title_text = (
+                f"{character_name} - Level {character_level} "
+                f"{character_class}/{character_subclass}"
+            )
+        else:
+            title_text = (
+                f"{character_name} - Level {character_level} "
+                f"{character_class}"
+            )
+
+        self.title = QLabel(title_text)
+        self.title.setAlignment(Qt.AlignCenter)
+        self.title.setWordWrap(True)
+
+        self.title.setStyleSheet("""
+            font-size: 20px;
+            font-weight: bold;
+            background-color: white;
+            border: 2px solid #777777;
+            padding: 10px;
+        """)
+
+        self.edit_button = QPushButton("Edit")
+        self.edit_button.setFixedSize(100, 50)
+        self.edit_button.clicked.connect(
+            self.edit_character
+        )
+
+        self.profile_button = QPushButton("Profile\nIcon")
+        self.profile_button.setFixedSize(65, 65)
+        self.profile_button.clicked.connect(
+            self.open_profile
+        )
+
+        header_layout.addWidget(self.back_button)
+        header_layout.addWidget(self.title, 1)
+        header_layout.addWidget(self.edit_button)
+        header_layout.addWidget(self.profile_button)
+
+        main_layout.addLayout(header_layout)
+
+        # ---------------- Tabs ----------------
+
+        self.tabs = QTabWidget()
+
+        self.abilities_tab = QWidget()
+        self.actions_tab = QWidget()
+        self.inventory_tab = QWidget()
+        self.notes_tab = QWidget()
+
+        self.tabs.addTab(
+            self.abilities_tab,
+            "Abilities / Saving Throws"
+        )
+
+        self.tabs.addTab(
+            self.actions_tab,
+            "Actions / Spells"
+        )
+
+        self.tabs.addTab(
+            self.inventory_tab,
+            "Inventory"
+        )
+
+        self.tabs.addTab(
+            self.notes_tab,
+            "Notes / Journal"
+        )
+
+        self.build_abilities_tab()
+        self.build_actions_tab()
+        self.build_inventory_tab()
+        self.build_notes_tab()
+
+        main_layout.addWidget(self.tabs)
+
+        self.setLayout(main_layout)
+
+        # ---------------- Styling ----------------
+
+        self.setStyleSheet("""
+            QWidget {
+                background-color: #d9d9d9;
+                font-size: 16px;
+            }
+
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                padding: 6px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+
+            QTabWidget::pane {
+                background-color: white;
+                border: 2px solid #888888;
+            }
+
+            QTabBar::tab {
+                background-color: #eeeeee;
+                border: 1px solid #888888;
+                padding: 10px 24px;
+            }
+
+            QTabBar::tab:selected {
+                background-color: white;
+                font-weight: bold;
+            }
+
+            QGroupBox {
+                background-color: white;
+                border: 2px solid #999999;
+                margin-top: 12px;
+                padding: 12px;
+                font-weight: bold;
+            }
+
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                left: 10px;
+                padding: 0 5px;
+            }
+
+            QListWidget,
+            QTextEdit {
+                background-color: white;
+                border: 1px solid #888888;
+                padding: 8px;
+            }
+        """)
+
+        self.edit_button.setStyleSheet("""
+            QPushButton {
+                background-color: #75d875;
+                border: 2px solid #449944;
+                border-radius: 8px;
+                font-weight: bold;
+            }
+
+            QPushButton:hover {
+                background-color: #8be68b;
+            }
+
+            QPushButton:pressed {
+                background-color: #5fc45f;
+            }
+        """)
+
+        self.profile_button.setStyleSheet("""
+            QPushButton {
+                background-color: white;
+                border: 2px solid #777777;
+                border-radius: 32px;
+                font-size: 11px;
+            }
+
+            QPushButton:hover {
+                background-color: #eeeeee;
+            }
+
+            QPushButton:pressed {
+                background-color: #cccccc;
+            }
+        """)
+
+    # ---------------- Abilities Tab ----------------
+
+    def build_abilities_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(35, 25, 35, 25)
+
+        information_layout = QHBoxLayout()
+
+        ability_group = QGroupBox("Ability Scores")
+        ability_layout = QGridLayout()
+
+        ability_names = [
+            ("Strength", "strength"),
+            ("Dexterity", "dexterity"),
+            ("Constitution", "constitution"),
+            ("Intelligence", "intelligence"),
+            ("Wisdom", "wisdom"),
+            ("Charisma", "charisma"),
+        ]
+
+        for index, ability in enumerate(ability_names):
+            display_name = ability[0]
+            dictionary_key = ability[1]
+
+            score = self.character.get(
+                dictionary_key,
+                10
+            )
+
+            modifier = self.calculate_modifier(score)
+
+            score_label = QLabel(str(score))
+            score_label.setAlignment(Qt.AlignCenter)
+
+            score_label.setStyleSheet("""
+                background-color: white;
+                border: 2px solid #888888;
+                padding: 8px;
+                font-size: 18px;
+                font-weight: bold;
+            """)
+
+            modifier_label = QLabel(
+                f"Modifier: {modifier:+d}"
+            )
+
+            modifier_label.setAlignment(Qt.AlignCenter)
+
+            row = index // 2
+            column = (index % 2) * 2
+
+            ability_layout.addWidget(
+                QLabel(f"{display_name}:"),
+                row,
+                column
+            )
+
+            ability_layout.addWidget(
+                score_label,
+                row,
+                column + 1
+            )
+
+            ability_layout.addWidget(
+                modifier_label,
+                row + 3,
+                column + 1
+            )
+
+        ability_group.setLayout(ability_layout)
+
+        details_group = QGroupBox("Character Details")
+        details_form = QFormLayout()
+
+        details_form.addRow(
+            "Race:",
+            QLabel(
+                self.character.get(
+                    "race",
+                    "Unknown"
+                )
+            )
+        )
+
+        details_form.addRow(
+            "Subrace:",
+            QLabel(
+                self.character.get(
+                    "subrace",
+                    "None"
+                )
+            )
+        )
+
+        details_form.addRow(
+            "Class:",
+            QLabel(
+                self.character.get(
+                    "class",
+                    "Unknown"
+                )
+            )
+        )
+
+        details_form.addRow(
+            "Subclass:",
+            QLabel(
+                self.character.get(
+                    "subclass",
+                    "None"
+                )
+            )
+        )
+
+        details_form.addRow(
+            "Level:",
+            QLabel(
+                str(
+                    self.character.get(
+                        "level",
+                        1
+                    )
+                )
+            )
+        )
+
+        details_group.setLayout(details_form)
+
+        information_layout.addWidget(ability_group, 2)
+        information_layout.addWidget(details_group, 1)
+
+        layout.addLayout(information_layout)
+
+        self.abilities_tab.setLayout(layout)
+
+    def calculate_modifier(self, score):
+        return (score - 10) // 2
+
+    # ---------------- Actions Tab ----------------
+
+    def build_actions_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(35, 25, 35, 25)
+
+        actions_group = QGroupBox("Actions")
+        actions_layout = QVBoxLayout()
+
+        self.actions_list = QListWidget()
+
+        self.actions_list.addItem(
+            "Melee Attack — Attack with an equipped weapon"
+        )
+
+        self.actions_list.addItem(
+            "Ranged Attack — Attack with a ranged weapon"
+        )
+
+        self.actions_list.addItem(
+            "Dash — Gain additional movement"
+        )
+
+        self.actions_list.addItem(
+            "Dodge — Focus on avoiding attacks"
+        )
+
+        actions_layout.addWidget(self.actions_list)
+        actions_group.setLayout(actions_layout)
+
+        spells_group = QGroupBox("Known Spells")
+        spells_layout = QVBoxLayout()
+
+        self.spells_list = QListWidget()
+
+        spells = self.character.get(
+            "spells",
+            []
+        )
+
+        if spells:
+            for spell in spells:
+                self.spells_list.addItem(
+                    str(spell)
+                )
+        else:
+            self.spells_list.addItem(
+                "No spells have been added."
+            )
+
+        spells_layout.addWidget(self.spells_list)
+        spells_group.setLayout(spells_layout)
+
+        layout.addWidget(actions_group)
+        layout.addWidget(spells_group)
+
+        self.actions_tab.setLayout(layout)
+
+    # ---------------- Inventory Tab ----------------
+
+    def build_inventory_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(35, 25, 35, 25)
+
+        inventory_group = QGroupBox("Character Inventory")
+        inventory_layout = QVBoxLayout()
+
+        self.inventory_list = QListWidget()
+
+        inventory = self.character.get(
+            "inventory",
+            []
+        )
+
+        if inventory:
+            for item in inventory:
+                self.inventory_list.addItem(
+                    str(item)
+                )
+        else:
+            self.inventory_list.addItem(
+                "No items have been added."
+            )
+
+        inventory_layout.addWidget(
+            self.inventory_list
+        )
+
+        inventory_group.setLayout(
+            inventory_layout
+        )
+
+        layout.addWidget(inventory_group)
+
+        self.inventory_tab.setLayout(layout)
+
+    # ---------------- Notes Tab ----------------
+
+    def build_notes_tab(self):
+        layout = QVBoxLayout()
+        layout.setContentsMargins(35, 25, 35, 25)
+
+        instructions = QLabel(
+            "Enter notes about your character, campaign, "
+            "quests, or important events:"
+        )
+
+        instructions.setWordWrap(True)
+
+        self.notes_box = QTextEdit()
+
+        self.notes_box.setPlaceholderText(
+            "Enter character notes here..."
+        )
+
+        self.notes_box.setPlainText(
+            self.character.get(
+                "notes",
+                ""
+            )
+        )
+
+        self.save_notes_button = QPushButton(
+            "Save Notes"
+        )
+
+        self.save_notes_button.setFixedSize(
+            130,
+            45
+        )
+
+        self.save_notes_button.clicked.connect(
+            self.save_notes
+        )
+
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(
+            self.save_notes_button
+        )
+
+        layout.addWidget(instructions)
+        layout.addWidget(self.notes_box)
+        layout.addLayout(button_layout)
+
+        self.notes_tab.setLayout(layout)
+
+    def save_notes(self):
+        self.character["notes"] = (
+            self.notes_box.toPlainText()
+        )
+
+        QMessageBox.information(
+            self,
+            "Notes Saved",
+            "The character notes were saved for "
+            "this session."
+        )
+
+    # ---------------- Character Editing ----------------
+
+    def edit_character(self):
+        QMessageBox.information(
+            self,
+            "Edit Character",
+            "Character editing will be added later."
+        )
+
+    # ---------------- Profile ----------------
+
+    def open_profile(self):
+        profile_popup = ProfileLogout(
+            self.username,
+            self
+        )
+
+        profile_popup.logout_button.clicked.connect(
+            profile_popup.accept
+        )
+
+        result = profile_popup.exec()
+
+        if result == QDialog.Accepted:
+            self.logout()
+
+    # ---------------- Navigation ----------------
+
+    def return_to_characters(self):
+        self.character_manager.show()
+        self.close()
+
+    def logout(self):
+        from windows.login import LogInWindow
+
+        self.login_window = LogInWindow()
+        self.login_window.show()
+
+        self.character_manager.close()
+        self.close()
