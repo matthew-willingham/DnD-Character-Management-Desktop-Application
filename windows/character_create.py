@@ -24,6 +24,9 @@ from windows.profile_logout import ProfileLogout
 
 
 class CharacterCreateWindow(QWidget):
+    """
+    Window used to collect and validation information for a new character
+    """
     def __init__(self, username, character_manager):
         super().__init__()
 
@@ -38,6 +41,9 @@ class CharacterCreateWindow(QWidget):
         self.build_ui()
 
     def build_ui(self):
+        """
+        Creates the main layout and widgets
+        """
         main_layout = QVBoxLayout()
 
         main_layout.setContentsMargins(40, 20, 40, 25)
@@ -134,6 +140,9 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Race Tab ----------------
 
     def build_race_tab(self):
+        """
+        Creates the race and subrace creation selection area
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(100, 55, 100, 55)
 
@@ -147,6 +156,7 @@ class CharacterCreateWindow(QWidget):
         self.subrace_box = QComboBox()
         self.subrace_box.addItem("Select a race first")
 
+        # Updates the subraces list when the user selects a new race
         self.race_box.currentTextChanged.connect(
             self.update_subraces
         )
@@ -169,6 +179,9 @@ class CharacterCreateWindow(QWidget):
         self.race_tab.setLayout(layout)
 
     def update_subraces(self, race):
+        """
+        Updates the subrace options for the selected race
+        """
         self.subrace_box.clear()
 
         race_subraces = RACES.get(race)
@@ -184,6 +197,9 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Class Tab ----------------
 
     def build_class_tab(self):
+        """
+        Creates the class, subclass, and level creation selection area
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(100, 45, 100, 45)
 
@@ -199,6 +215,7 @@ class CharacterCreateWindow(QWidget):
             "Select a class first"
         )
 
+        # Updates the subclass list when the user selects a new class
         self.class_box.currentTextChanged.connect(
             self.update_subclasses
         )
@@ -230,6 +247,9 @@ class CharacterCreateWindow(QWidget):
         self.class_tab.setLayout(layout)
 
     def update_subclasses(self, character_class):
+        """
+        Updates the subclass options for the selected class
+        """
         self.subclass_box.clear()
 
         class_subclasses = CLASSES.get(
@@ -249,6 +269,9 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Skills/Spells Tab ----------------
 
     def build_skills_tab(self):
+        """
+        Creates the ability score creation selection area
+        """
         layout = QVBoxLayout()
         layout.setContentsMargins(100, 30, 100, 30)
 
@@ -260,6 +283,7 @@ class CharacterCreateWindow(QWidget):
         form = QFormLayout()
         form.setSpacing(10)
 
+        # Ability scores use the same range and starting value
         self.strength_box = self.create_ability_box()
         self.dexterity_box = self.create_ability_box()
         self.constitution_box = self.create_ability_box()
@@ -282,6 +306,9 @@ class CharacterCreateWindow(QWidget):
         self.skills_tab.setLayout(layout)
 
     def create_ability_box(self):
+        """
+        Creates the ability score input section
+        """
         ability_box = QSpinBox()
 
         ability_box.setRange(1, 30)
@@ -296,6 +323,9 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Complete ----------------
 
     def finish_character(self):
+        """
+        Validates, reviews, and submits the completed character
+        """
         character_name = self.name_box.text().strip()
 
         race = self.race_box.currentText()
@@ -306,6 +336,7 @@ class CharacterCreateWindow(QWidget):
 
         level = self.level_box.value()
 
+        # A character name is requred to save the character
         if character_name == "":
             QMessageBox.warning(
                 self,
@@ -316,6 +347,7 @@ class CharacterCreateWindow(QWidget):
             self.name_box.setFocus()
             return
 
+        # A race is required to save the character
         if race == "Select a race":
             QMessageBox.warning(
                 self,
@@ -328,6 +360,7 @@ class CharacterCreateWindow(QWidget):
             )
             return
 
+        # A class is required to save the character
         if character_class == "Select a class":
             QMessageBox.warning(
                 self,
@@ -347,6 +380,7 @@ class CharacterCreateWindow(QWidget):
         wisdom = self.wisdom_box.value()
         charisma = self.charisma_box.value()
 
+        # Builds the summary dialog information before confirming
         summary = (
             f"Name: {character_name}\n"
             f"Race: {race}\n"
@@ -406,10 +440,16 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Navigation ----------------
 
     def return_to_characters(self):
+        """
+        Returns to the existing character manager (and does not save)
+        """
         self.character_manager.show()
         self.close()
 
     def open_profile(self):
+        """
+        Opens the profile and logout dialog box
+        """
         profile_popup = ProfileLogout(
             self.username,
             self
@@ -425,6 +465,9 @@ class CharacterCreateWindow(QWidget):
             self.logout()
 
     def logout(self):
+        """
+        Returns to the login screen, logging the user out
+        """
         from windows.login import LogInWindow
 
         self.login_window = LogInWindow()
@@ -435,6 +478,10 @@ class CharacterCreateWindow(QWidget):
     # ---------------- Styling ----------------
 
     def apply_styles(self):
+        """
+        Applys the styles for this window
+        """
+        
         self.setStyleSheet("""
             QWidget {
                 background-color: #d9d9d9;
