@@ -14,7 +14,13 @@ from PySide6.QtWidgets import (
 )
 
 class DashboardWindow(QWidget):
+    """
+    Landing window for the user after logging, or to navigate to all other areas of the program 
+    """
     def __init__(self, user_id, username):
+        """
+        Dashboard window initialization
+        """
         super().__init__()
 
         self.user_id = user_id
@@ -26,6 +32,9 @@ class DashboardWindow(QWidget):
         self.build_ui()
 
     def build_ui(self):
+        """
+        Creates the dashboard window user interface
+        """
         main_layout = QVBoxLayout()
 
         main_layout.setContentsMargins(40, 20, 40, 40)
@@ -76,6 +85,7 @@ class DashboardWindow(QWidget):
         self.homebrew_button = QPushButton("Homebrew")
         self.homebrew_button.clicked.connect(self.open_homebrew)
 
+        # List of all dashboard buttons
         dashboard_buttons = [
             self.characters_button,
             self.spells_button,
@@ -146,6 +156,9 @@ class DashboardWindow(QWidget):
         """)
 
     def open_profile(self):
+        """
+        Opens the profile and logout dialog box
+        """
         profile_logout = ProfileLogout(self.username, self)
 
         profile_logout.logout_button.clicked.connect(
@@ -154,10 +167,14 @@ class DashboardWindow(QWidget):
 
         result = profile_logout.exec()
 
+        # Accepting logs the user out
         if result == QDialog.Accepted:
             self.logout()
 
     def logout(self):
+        """
+        Returns to the login screen, logging the user out
+        """
         from windows.login import LogInWindow
 
         self.login_window = LogInWindow()
@@ -166,6 +183,9 @@ class DashboardWindow(QWidget):
         self.close()
 
     def open_characters(self):
+        """
+        Opens the character manager window (characters.py)
+        """
         from windows.characters import CharactersWindow
 
         self.characters_window = CharactersWindow(
@@ -177,6 +197,9 @@ class DashboardWindow(QWidget):
         self.close()
 
     def open_items(self):
+        """
+        Opens the items window (items.py)
+        """
         from windows.items import ItemsWindow
 
         self.items_window = ItemsWindow(
@@ -188,6 +211,9 @@ class DashboardWindow(QWidget):
         self.close()
 
     def open_spells(self):
+        """
+        Opens the spells window (spells.py)
+        """
         from windows.spells import SpellsWindow
 
         self.spells_window = SpellsWindow(
@@ -199,6 +225,9 @@ class DashboardWindow(QWidget):
         self.close()
 
     def open_homebrew(self):
+        """
+        Opens the homebrew window (homebrew.py)
+        """
         from windows.homebrew import HomebrewWindow
 
         self.homebrew_window = HomebrewWindow(
