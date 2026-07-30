@@ -9,7 +9,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QVBoxLayout,
     QHBoxLayout,
-    QGridLayout,
     QFormLayout,
     QTabWidget,
     QTextEdit,
@@ -210,6 +209,11 @@ class CharacterViewWindow(QWidget):
                 padding: 0 5px;
             }
 
+            QWidget#abilityPanel {
+                background-color: #eeeeee;
+                border: 1px solid #bbbbbb;
+            }
+
             QListWidget,
             QTextEdit {
                 background-color: white;
@@ -257,11 +261,14 @@ class CharacterViewWindow(QWidget):
     def build_abilities_tab(self):
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
+        layout.setSpacing(20)
 
-        information_layout = QHBoxLayout()
+        # ---------------- Ability Scores ----------------
 
         ability_group = QGroupBox("Ability Scores")
-        ability_layout = QGridLayout()
+
+        ability_layout = QHBoxLayout()
+        ability_layout.setSpacing(10)
 
         ability_names = [
             ("Strength", "strength"),
@@ -272,10 +279,7 @@ class CharacterViewWindow(QWidget):
             ("Charisma", "charisma"),
         ]
 
-        for index, ability in enumerate(ability_names):
-            display_name = ability[0]
-            dictionary_key = ability[1]
-
+        for display_name, dictionary_key in ability_names:
             score = self.character.get(
                 dictionary_key,
                 10
@@ -283,14 +287,26 @@ class CharacterViewWindow(QWidget):
 
             modifier = self.calculate_modifier(score)
 
+            ability_panel = QWidget()
+            ability_panel.setObjectName("abilityPanel")
+            ability_panel.setMinimumWidth(110)
+
+            panel_layout = QVBoxLayout()
+            panel_layout.setContentsMargins(8, 8, 8, 8)
+            panel_layout.setSpacing(7)
+
+            name_label = QLabel(display_name)
+            name_label.setAlignment(Qt.AlignCenter)
+            name_label.setWordWrap(True)
+
             score_label = QLabel(str(score))
             score_label.setAlignment(Qt.AlignCenter)
+            score_label.setFixedHeight(60)
 
             score_label.setStyleSheet("""
                 background-color: white;
                 border: 2px solid #888888;
-                padding: 8px;
-                font-size: 18px;
+                font-size: 22px;
                 font-weight: bold;
             """)
 
@@ -298,33 +314,32 @@ class CharacterViewWindow(QWidget):
                 f"Modifier: {modifier:+d}"
             )
 
-            modifier_label.setAlignment(Qt.AlignCenter)
-
-            row = index // 2
-            column = (index % 2) * 2
-
-            ability_layout.addWidget(
-                QLabel(f"{display_name}:"),
-                row,
-                column
+            modifier_label.setAlignment(
+                Qt.AlignCenter
             )
 
-            ability_layout.addWidget(
-                score_label,
-                row,
-                column + 1
-            )
+            panel_layout.addWidget(name_label)
+            panel_layout.addWidget(score_label)
+            panel_layout.addWidget(modifier_label)
+
+            ability_panel.setLayout(panel_layout)
 
             ability_layout.addWidget(
-                modifier_label,
-                row + 3,
-                column + 1
+                ability_panel
             )
 
-        ability_group.setLayout(ability_layout)
+        ability_group.setLayout(
+            ability_layout
+        )
 
-        details_group = QGroupBox("Character Details")
+        # ---------------- Character Details ----------------
+
+        details_group = QGroupBox(
+            "Character Details"
+        )
+
         details_form = QFormLayout()
+        details_form.setSpacing(10)
 
         details_form.addRow(
             "Race:",
@@ -378,12 +393,13 @@ class CharacterViewWindow(QWidget):
             )
         )
 
-        details_group.setLayout(details_form)
+        details_group.setLayout(
+            details_form
+        )
 
-        information_layout.addWidget(ability_group, 2)
-        information_layout.addWidget(details_group, 1)
-
-        layout.addLayout(information_layout)
+        layout.addWidget(ability_group)
+        layout.addWidget(details_group)
+        layout.addStretch()
 
         self.abilities_tab.setLayout(layout)
 
@@ -417,8 +433,13 @@ class CharacterViewWindow(QWidget):
             "Dodge — Focus on avoiding attacks"
         )
 
-        actions_layout.addWidget(self.actions_list)
-        actions_group.setLayout(actions_layout)
+        actions_layout.addWidget(
+            self.actions_list
+        )
+
+        actions_group.setLayout(
+            actions_layout
+        )
 
         spells_group = QGroupBox("Known Spells")
         spells_layout = QVBoxLayout()
@@ -440,8 +461,13 @@ class CharacterViewWindow(QWidget):
                 "No spells have been added."
             )
 
-        spells_layout.addWidget(self.spells_list)
-        spells_group.setLayout(spells_layout)
+        spells_layout.addWidget(
+            self.spells_list
+        )
+
+        spells_group.setLayout(
+            spells_layout
+        )
 
         layout.addWidget(actions_group)
         layout.addWidget(spells_group)
@@ -454,7 +480,10 @@ class CharacterViewWindow(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
 
-        inventory_group = QGroupBox("Character Inventory")
+        inventory_group = QGroupBox(
+            "Character Inventory"
+        )
+
         inventory_layout = QVBoxLayout()
 
         self.inventory_list = QListWidget()
