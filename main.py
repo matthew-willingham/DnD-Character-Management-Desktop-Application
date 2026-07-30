@@ -9,11 +9,16 @@ from windows.login import LogInWindow
 from data.database import initialize_database
 
 def main():
+    """
+    Initializes the application and launches to the login window
+    """
 
+    # Creates the required database tables before the application starts
     initialize_database()   
 
     app = QApplication(sys.argv)
 
+    # Displays the login window
     window = LogInWindow()
     window.show()
 
