@@ -7,7 +7,7 @@ import sqlite3
 import hashlib
 import secrets
 
-
+# Stores the database in the root directory of the project
 PROJECT_DIRECTORY = os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))
 )
@@ -19,8 +19,13 @@ DATABASE_PATH = os.path.join(
 
 
 def connect_database():
+    """
+    Creates and configures a connection to the SQLite database.
+    SQLite rows are returned as objects so columns can be accessed by name instead of by index.
+    """
     connection = sqlite3.connect(DATABASE_PATH)
 
+    # Allows database columns to be accessed by their column name
     connection.row_factory = sqlite3.Row
 
     connection.execute("PRAGMA foreign_keys = ON")
@@ -29,9 +34,13 @@ def connect_database():
 
 
 def initialize_database():
+    """
+    Creates the required database tables
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
+    # Each username can be unique. Password hashes and salts are stored
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
             user_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,6 +50,8 @@ def initialize_database():
         )
     """)
 
+    # Each character belongs to one user through the user_id foreign key
+    # Deleting a user deletes their characters
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS characters (
             character_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -71,6 +82,9 @@ def initialize_database():
 # ---------------- Password Functions ----------------
 
 def hash_password(password, salt=None):
+    """
+    Creates a hash for a password.
+    """
     if salt is None:
         salt = secrets.token_hex(16)
 
@@ -85,6 +99,9 @@ def hash_password(password, salt=None):
 
 
 def verify_password(password, stored_hash, stored_salt):
+    """
+    Checks if the password matches the stored password hash
+    """
     password_hash, unused_salt = hash_password(
         password,
         stored_salt
@@ -99,6 +116,9 @@ def verify_password(password, stored_hash, stored_salt):
 # ---------------- User Functions ----------------
 
 def create_user(username, password):
+    """
+    Validates account information and creates a new user profile
+    """
     username = username.strip()
 
     if username == "":
@@ -131,6 +151,7 @@ def create_user(username, password):
 
         connection.commit()
 
+    # Constraint error for when the username is already present in the users table
     except sqlite3.IntegrityError:
         connection.close()
 
@@ -142,6 +163,9 @@ def create_user(username, password):
 
 
 def authenticate_user(username, password):
+    """
+    Verifies a user's login credentials
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
@@ -179,6 +203,9 @@ def authenticate_user(username, password):
 # ---------------- Character Functions ----------------
 
 def save_character(user_id, character):
+    """
+    Saves a newly created character for the specific user
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
@@ -222,6 +249,9 @@ def save_character(user_id, character):
 
 
 def get_characters(user_id):
+    """
+    Retrieves all characters belonging to a specific user
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
@@ -237,6 +267,7 @@ def get_characters(user_id):
 
     characters = []
 
+    # Converts each SQLite row into dictionaries for the character manager and character viewer
     for row in rows:
         character = {
             "id": row["character_id"],
@@ -253,8 +284,8 @@ def get_characters(user_id):
             "wisdom": row["wisdom"],
             "charisma": row["charisma"],
             "notes": row["notes"],
-            "spells": [],
-            "inventory": []
+            "spells": [],                   # placeholder
+            "inventory": []                 # placeholder
         }
 
         characters.append(character)
@@ -263,6 +294,9 @@ def get_characters(user_id):
 
 
 def update_character_notes(character_id, notes):
+    """
+    Updates the notes saved for a character
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
@@ -280,6 +314,9 @@ def update_character_notes(character_id, notes):
 
 
 def delete_character(character_id, user_id):
+    """
+    Deletes a character owned by the specific user
+    """
     connection = connect_database()
     cursor = connection.cursor()
 
