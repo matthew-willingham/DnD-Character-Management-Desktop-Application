@@ -13,7 +13,13 @@ from PySide6.QtWidgets import (
 
 
 class ProfileLogout(QDialog):
+    """
+    Modal window that displays the username and a logout option
+    """
     def __init__(self, username, parent=None):
+        """
+        Initializes the profile logout window
+        """
         super().__init__(parent)
 
         self.username = username
@@ -26,6 +32,9 @@ class ProfileLogout(QDialog):
         self.build_ui()
 
     def build_ui(self):
+        """
+        Creates the modal profile logout window user interface
+        """
         main_layout = QVBoxLayout()
 
         main_layout.setContentsMargins(40, 20, 40, 30)
@@ -38,6 +47,8 @@ class ProfileLogout(QDialog):
 
         close_button = QPushButton("X")
         close_button.setFixedSize(55, 55)
+
+        # Rejecting closes the dialog without logging the user out
         close_button.clicked.connect(self.reject)
 
         close_layout.addWidget(close_button)
