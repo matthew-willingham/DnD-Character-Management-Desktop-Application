@@ -159,7 +159,7 @@ class DashboardWindow(QWidget):
         """
         Opens the profile and logout dialog box
         """
-        profile_logout = ProfileLogout(self.username, self)
+        profile_logout = ProfileLogout(self.user_id, self.username, self)
 
         profile_logout.logout_button.clicked.connect(
             profile_logout.accept

@@ -621,16 +621,17 @@ class CharacterViewWindow(QWidget):
         """
         Opens the profile and logout dialog box
         """
-        profile_popup = ProfileLogout(
+        profile_window = ProfileLogout(
+            self.character_manager.user_id,
             self.username,
             self
         )
 
-        profile_popup.logout_button.clicked.connect(
-            profile_popup.accept
+        profile_window.logout_button.clicked.connect(
+            profile_window.accept
         )
 
-        result = profile_popup.exec()
+        result = profile_window.exec()
 
         if result == QDialog.Accepted:
             self.logout()

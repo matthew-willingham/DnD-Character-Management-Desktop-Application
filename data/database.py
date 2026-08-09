@@ -199,6 +199,18 @@ def authenticate_user(username, password):
         "username": user["username"]
     }
 
+def delete_user(user_id):
+    """
+    Permanently deletes a user account
+    """
+
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""DELETE FROM users WHERE user_id = ?""", (user_id,))
+
+    connection.commit()
+    connection.close()
 
 # ---------------- Character Functions ----------------
 
@@ -331,3 +343,4 @@ def delete_character(character_id, user_id):
 
     connection.commit()
     connection.close()
+

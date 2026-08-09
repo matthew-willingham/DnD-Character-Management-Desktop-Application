@@ -349,6 +349,7 @@ class CharactersWindow(QWidget):
         Opens the profile and logout dialog box
         """
         profile_logout = ProfileLogout(
+            self.user_id,
             self.username,
             self
         )
