@@ -6,6 +6,7 @@ import os
 import sqlite3
 import hashlib
 import secrets
+from data.spell_data import SPELLS
 
 # Stores the database in the root directory of the project
 PROJECT_DIRECTORY = os.path.dirname(
@@ -71,6 +72,44 @@ def initialize_database():
             notes TEXT NOT NULL DEFAULT '',
             FOREIGN KEY (user_id)
                 REFERENCES users(user_id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    # Spell library table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS spells (
+            spell_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            level INTEGER NOT NULL,
+            school TEXT NOT NULL,
+            casting_time TEXT NOT NULL,
+            spell_range TEXT NOT NULL,
+            duration TEXT NOT NULL,
+            components TEXT,
+            concentration INTEGER NOT NULL DEFAULT 0,
+            ritual INTEGER NOT NULL DEFAULT 0,
+            description TEXT NOT NULL
+        )
+    """)
+
+    # Connects spells with characters
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS character_spells (
+            character_id INTEGER NOT NULL,
+            spell_id INTEGER NOT NULL,
+
+            PRIMARY KEY (
+                character_id,
+                spell_id
+            ),
+
+            FOREIGN KEY (character_id)
+                REFERENCES characters(character_id)
+                ON DELETE CASCADE,
+
+            FOREIGN KEY (spell_id)
+                REFERENCES spells(spell_id)
                 ON DELETE CASCADE
         )
     """)
@@ -296,7 +335,7 @@ def get_characters(user_id):
             "wisdom": row["wisdom"],
             "charisma": row["charisma"],
             "notes": row["notes"],
-            "spells": [],                   # placeholder
+            "spells": [get_character_spells(row["character_id"])],
             "inventory": []                 # placeholder
         }
 
@@ -344,3 +383,213 @@ def delete_character(character_id, user_id):
     connection.commit()
     connection.close()
 
+# ---------------- Spell Functions ----------------
+
+def save_spell (spell):
+    """
+    Saves a spell to the spell library
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            INSERT INTO spells (
+                name,
+                level,
+                school,
+                casting_time,
+                spell_range,
+                duration,
+                components,
+                concentration,
+                ritual,
+                description
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            spell["name"],
+            spell["level"],
+            spell["school"],
+            spell["casting_time"],
+            spell["range"],
+            spell["duration"],
+            spell.get("compenents", ""),
+            int(spell.get("concentration", False)),
+            int(spell.get("ritual", False)),
+            spell["description"]
+        ))
+
+        connection.commit()
+
+    except sqlite3.IntegrityError:
+        connection.close()
+        return False
+
+    connection.close()
+    return True
+
+def get_spells():
+    """
+    Retrieves spells from spell library
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM spells
+        ORDER BY level, name
+    """)
+
+    rows = cursor.fetchall()
+    connection.close()
+
+    spells = []
+
+    for row in rows:
+        spells.append({
+            "id" : row["spell_id"],
+            "name": row["name"],
+            "level": row["level"],
+            "school": row["school"],
+            "casting_time": row["casting_time"],
+            "range": row["spell_range"],
+            "duration": row["duration"],
+            "components": row["components"],
+            "concentration": bool(row["concentration"]),
+            "ritual": bool(row["ritual"]),
+            "description": row["description"]
+        })
+
+    return spells
+
+def get_spell(spell_id):
+    """
+    Retrieve one spell using spell_id
+    """
+
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+    SELECT *
+    FROM spells
+    WHERE spell_id = ?
+    """, (spell_id,))
+
+    row = cursor.fetchone()
+    connection.close()
+
+    if row is None:
+        return None
+
+    return {
+        "id" : row["spell_id"],
+        "name": row["name"],
+        "level": row["level"],
+        "school": row["school"],
+        "casting_time": row["casting_time"],
+        "range": row["spell_range"],
+        "duration": row["duration"],
+        "components": row["components"],
+        "concentration": bool(row["concentration"]),
+        "ritual": bool(row["ritual"]),
+        "description": row["description"]
+    }
+
+def add_spell_to_character(character_id, spell_id):
+    """
+    Add a spell to a character's spells.
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            INSERT INTO character_spells (
+                character_id,
+                spell_id
+            )
+            VALUES (?, ?)
+        """, (
+            character_id,
+            spell_id
+        ))
+
+        connection.commit()
+
+    except sqlite3.IntegrityError:
+        connection.close()
+        return False
+
+    connection.close()
+    return True
+
+def remove_spell_from_character(character_id, spell_id):
+    """
+    Remove a spell from a character.
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        DELETE FROM character_spells
+        WHERE character_id = ?
+        AND spell_id = ?
+    """, (
+        character_id,
+        spell_id
+    ))
+
+    connection.commit()
+    connection.close()
+
+def get_character_spells(character_id):
+    """
+    Retrieve spells known by a character.
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT spells.*
+        FROM spells
+
+        JOIN character_spells
+        ON spells.spell_id =
+           character_spells.spell_id
+
+        WHERE character_spells.character_id = ?
+
+        ORDER BY spells.level, spells.name
+    """, (character_id,))
+
+    rows = cursor.fetchall()
+    connection.close()
+
+    spells = []
+
+    for row in rows:
+        spells.append({
+            "id": row["spell_id"],
+            "name": row["name"],
+            "level": row["level"],
+            "school": row["school"],
+            "casting_time": row["casting_time"],
+            "range": row["spell_range"],
+            "duration": row["duration"],
+            "components": row["components"],
+            "concentration": bool(row["concentration"]),
+            "ritual": bool(row["ritual"]),
+            "description": row["description"]
+        })
+
+    return spells
+
+def spell_initializer():
+    """
+    Add the base spell data to the database.
+    """
+    for spell in SPELLS:
+        save_spell(spell)

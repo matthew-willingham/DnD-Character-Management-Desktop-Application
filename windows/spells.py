@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from windows.profile_logout import ProfileLogout
+from data.database import get_spells
 
 
 class SpellsWindow(QWidget):
@@ -26,7 +27,7 @@ class SpellsWindow(QWidget):
         self.user_id = user_id
         self.username = username
 
-        self.spells = []
+        self.spells = get_spells()
 
         self.setWindowTitle(
             "D&D Character Manager - Spells"
@@ -258,6 +259,11 @@ class SpellsWindow(QWidget):
         self.load_spells()
 
     def load_spells(self):
+        """
+        Load spells from the database and display them in the table
+        """
+        self.spells = get_spells()
+
         self.spell_table.setRowCount(0)
 
         for spell in self.spells:
@@ -270,10 +276,17 @@ class SpellsWindow(QWidget):
                 QTableWidgetItem(spell["name"])
             )
 
+            level = spell["level"]
+
+            if level == 0:
+                level_text = "Cantrip"
+            else:
+                level_text = str(level)
+
             self.spell_table.setItem(
                 row,
                 1,
-                QTableWidgetItem(str(spell["level"]))
+                QTableWidgetItem(level_text)
             )
 
             self.spell_table.setItem(
@@ -285,13 +298,17 @@ class SpellsWindow(QWidget):
             self.spell_table.setItem(
                 row,
                 3,
-                QTableWidgetItem(spell["casting_time"])
+                QTableWidgetItem(
+                    spell["casting_time"]
+                )
             )
 
             self.spell_table.setItem(
                 row,
                 4,
-                QTableWidgetItem(spell["range"])
+                QTableWidgetItem(
+                    spell["range"]
+                )
             )
 
     def open_selected_spell(self, row, column):

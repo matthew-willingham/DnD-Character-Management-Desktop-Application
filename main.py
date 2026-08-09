@@ -6,7 +6,10 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 from windows.login import LogInWindow
-from data.database import initialize_database
+from data.database import (
+    initialize_database,
+    spell_initializer,
+)
 
 def main():
     """
@@ -14,7 +17,8 @@ def main():
     """
 
     # Creates the required database tables before the application starts
-    initialize_database()   
+    initialize_database()
+    spell_initializer()
 
     app = QApplication(sys.argv)
 
