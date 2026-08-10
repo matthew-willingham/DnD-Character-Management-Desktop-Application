@@ -2,7 +2,8 @@
 # Date: 07/27/2026
 # Description: Character creation page for D&D Character Manager
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QWidget,
     QLabel,
@@ -21,11 +22,12 @@ from PySide6.QtWidgets import (
 
 from data.character_data import RACES, CLASSES
 from windows.profile_logout import ProfileLogout
+import requests
 
 
 class CharacterCreateWindow(QWidget):
     """
-    Window used to collect and validation information for a new character
+    Window used to collect and validate information for a new character
     """
     def __init__(self, username, character_manager):
         super().__init__()
@@ -278,6 +280,7 @@ class CharacterCreateWindow(QWidget):
         instructions = QLabel(
             "Enter your character's ability scores."
         )
+
         instructions.setAlignment(Qt.AlignCenter)
 
         form = QFormLayout()
@@ -291,12 +294,104 @@ class CharacterCreateWindow(QWidget):
         self.wisdom_box = self.create_ability_box()
         self.charisma_box = self.create_ability_box()
 
-        form.addRow("Strength:", self.strength_box)
-        form.addRow("Dexterity:", self.dexterity_box)
-        form.addRow("Constitution:", self.constitution_box)
-        form.addRow("Intelligence:", self.intelligence_box)
-        form.addRow("Wisdom:", self.wisdom_box)
-        form.addRow("Charisma:", self.charisma_box)
+        # Create one randomizer button for each ability
+        self.strength_random_button = (
+            self.create_randomizer_button(
+                self.strength_box
+            )
+        )
+
+        self.dexterity_random_button = (
+            self.create_randomizer_button(
+                self.dexterity_box
+            )
+        )
+
+        self.constitution_random_button = (
+            self.create_randomizer_button(
+                self.constitution_box
+            )
+        )
+
+        self.intelligence_random_button = (
+            self.create_randomizer_button(
+                self.intelligence_box
+            )
+        )
+
+        self.wisdom_random_button = (
+            self.create_randomizer_button(
+                self.wisdom_box
+            )
+        )
+
+        self.charisma_random_button = (
+            self.create_randomizer_button(
+                self.charisma_box
+            )
+        )
+
+        # Place each ability box beside its randomizer button
+        strength_layout = self.create_ability_layout(
+            self.strength_box,
+            self.strength_random_button
+        )
+
+        dexterity_layout = self.create_ability_layout(
+            self.dexterity_box,
+            self.dexterity_random_button
+        )
+
+        constitution_layout = self.create_ability_layout(
+            self.constitution_box,
+            self.constitution_random_button
+        )
+
+        intelligence_layout = self.create_ability_layout(
+            self.intelligence_box,
+            self.intelligence_random_button
+        )
+
+        wisdom_layout = self.create_ability_layout(
+            self.wisdom_box,
+            self.wisdom_random_button
+        )
+
+        charisma_layout = self.create_ability_layout(
+            self.charisma_box,
+            self.charisma_random_button
+        )
+
+        # Add each ability row to the form
+        form.addRow(
+            "Strength:",
+            strength_layout
+        )
+
+        form.addRow(
+            "Dexterity:",
+            dexterity_layout
+        )
+
+        form.addRow(
+            "Constitution:",
+            constitution_layout
+        )
+
+        form.addRow(
+            "Intelligence:",
+            intelligence_layout
+        )
+
+        form.addRow(
+            "Wisdom:",
+            wisdom_layout
+        )
+
+        form.addRow(
+            "Charisma:",
+            charisma_layout
+        )
 
         layout.addWidget(instructions)
         layout.addSpacing(15)
@@ -320,6 +415,17 @@ class CharacterCreateWindow(QWidget):
 
         return ability_box
 
+    def create_ability_layout(self, ability_box, randomizer_button):
+        """
+        Create the layout for the ability score and randomizer buttons
+        """
+        layout = QHBoxLayout()
+
+        layout.addWidget(ability_box)
+        layout.addWidget(randomizer_button)
+
+        return layout
+    
     # ---------------- Complete ----------------
 
     def finish_character(self):
@@ -336,7 +442,7 @@ class CharacterCreateWindow(QWidget):
 
         level = self.level_box.value()
 
-        # A character name is requred to save the character
+        # A character name is required to save the character
         if character_name == "":
             QMessageBox.warning(
                 self,
@@ -436,6 +542,72 @@ class CharacterCreateWindow(QWidget):
             self.character_manager.add_character(new_character)
             self.character_manager.show()
             self.close()
+
+    # ---------------- Ability Scores ----------------
+
+    def roll_ability_score(self, ability_box):
+        """
+        Rolls one ability score using the randomizer microservice
+        """
+
+        try:
+            response = requests.post(
+                "http://localhost:5552/random/numbers",
+                json={
+                    "count": 4,
+                    "minimum": 1,
+                    "maximum": 6
+                },
+                timeout=2
+            )
+
+            response.raise_for_status()
+
+            rolls = response.json()["numbers"]
+
+            # Sorts the rolls from highest to lowest
+            rolls.sort(reverse=True)
+
+            # Adds the three highest rolls together
+            score = sum(rolls[:3])
+
+            ability_box.setValue(score)
+
+        except requests.RequestException:
+            QMessageBox.warning(
+                self,
+                "Randomizer Unavailable",
+                "The randomizer microservice could not be reached."
+            )
+
+    def create_randomizer_button(self, ability_box):
+        """
+        Creates the randomizer buttons
+        """
+
+        button = QPushButton()
+
+        button.setFixedSize(40, 40)
+
+        button.setIcon(
+            QIcon("images/randomizericond6.png")
+        )
+
+        button.setIconSize(
+            QSize(28, 28)
+        )
+
+        button.setToolTip(
+            "Roll 4d6 and drop the lowest roll"
+        )
+
+        button.clicked.connect(
+            lambda: self.roll_ability_score(
+                ability_box
+            )
+        )
+
+        return button
 
     # ---------------- Navigation ----------------
 
