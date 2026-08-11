@@ -115,6 +115,12 @@ class CharacterViewWindow(QWidget):
             self.edit_character
         )
 
+        self.map_button = QPushButton("Map")
+        self.map_button.setFixedSize(100, 50)
+        self.map_button.clicked.connect(
+            self.open_map
+        )
+
         self.profile_button = QPushButton("Profile\nIcon")
         self.profile_button.setFixedSize(65, 65)
         self.profile_button.clicked.connect(
@@ -124,6 +130,7 @@ class CharacterViewWindow(QWidget):
         header_layout.addWidget(self.back_button)
         header_layout.addWidget(self.title, 1)
         header_layout.addWidget(self.edit_button)
+        header_layout.addWidget(self.map_button)
         header_layout.addWidget(self.profile_button)
 
         main_layout.addLayout(header_layout)
@@ -743,6 +750,21 @@ class CharacterViewWindow(QWidget):
             "Edit Character",
             "Character editing will be added later."
         )
+
+    # ---------------- Map Viewing ----------------
+
+    def open_map(self):
+        """
+        Opens the campaign map viewer.
+        """
+        from windows.map_view import MapViewWindow
+
+        self.map_window = MapViewWindow(
+            self
+        )
+
+        self.map_window.show()
+        self.hide()
 
     # ---------------- Profile ----------------
 
