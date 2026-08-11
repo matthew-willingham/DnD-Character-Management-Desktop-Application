@@ -16,9 +16,12 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QMessageBox,
     QDialog,
+    QListWidgetItem,
+    QCheckBox,
 )
 
 from windows.profile_logout import ProfileLogout
+from data.database import set_item_equipped
 
 
 class CharacterViewWindow(QWidget):
@@ -494,7 +497,7 @@ class CharacterViewWindow(QWidget):
 
     def build_inventory_tab(self):
         """
-        Creates the Inventory tab
+        Creates the Inventory tab and allows weapons to be equipped/unequipped
         """
         layout = QVBoxLayout()
         layout.setContentsMargins(35, 25, 35, 25)
@@ -514,14 +517,81 @@ class CharacterViewWindow(QWidget):
 
         if inventory:
             for item in inventory:
-                item_text = (
-                    f'{item["name"]} '
-                    f'x{item["quantity"]}'
-                )
 
-                self.inventory_list.addItem(
-                    item_text
-                )
+                if item["category"] == "Weapon":
+                    list_item = QListWidgetItem()
+
+                    item_widget = QWidget()
+                    item_layout = QHBoxLayout()
+
+                    item_layout.setContentsMargins(
+                        5,
+                        2,
+                        5,
+                        2
+                    )
+
+                    item_label = QLabel(
+                        f'{item["name"]} '
+                        f'x{item["quantity"]} - '
+                        f'{item.get("damage_dice", "")} '
+                        f'{item.get("damage_type", "")}'
+                    )
+
+                    equipped_box = QCheckBox(
+                        "Equipped"
+                    )
+
+                    equipped_box.setChecked(
+                        item.get("equipped", False)
+                    )
+
+                    equipped_box.stateChanged.connect(
+                        lambda state,
+                        item_id=item["id"]:
+                            self.change_equipped_weapon(
+                                item_id,
+                                state
+                            )
+                    )
+
+                    item_layout.addWidget(
+                        item_label
+                    )
+
+                    item_layout.addStretch()
+
+                    item_layout.addWidget(
+                        equipped_box
+                    )
+
+                    item_widget.setLayout(
+                        item_layout
+                    )
+
+                    list_item.setSizeHint(
+                        item_widget.sizeHint()
+                    )
+
+                    self.inventory_list.addItem(
+                        list_item
+                    )
+
+                    self.inventory_list.setItemWidget(
+                        list_item,
+                        item_widget
+                    )
+
+                else:
+                    item_text = (
+                        f'{item["name"]} '
+                        f'x{item["quantity"]}'
+                    )
+
+                    self.inventory_list.addItem(
+                        item_text
+                    )
+
         else:
             self.inventory_list.addItem(
                 "No items have been added."
@@ -535,9 +605,32 @@ class CharacterViewWindow(QWidget):
             inventory_layout
         )
 
-        layout.addWidget(inventory_group)
+        layout.addWidget(
+            inventory_group
+        )
 
-        self.inventory_tab.setLayout(layout)
+        self.inventory_tab.setLayout(
+            layout
+        )
+
+    def change_equipped_weapon(self, item_id, state):
+        """
+        Equips/unequips a weapon
+        """
+        equipped = (
+            state == Qt.Checked.value
+        )
+
+        set_item_equipped(
+            self.character["id"],
+            item_id,
+            equipped
+        )
+
+        for item in self.character["inventory"]:
+            if item["id"] == item_id:
+                item["equipped"] = equipped
+                break
 
     # ---------------- Notes Tab ----------------
 

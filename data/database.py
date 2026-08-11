@@ -137,6 +137,7 @@ def initialize_database():
             character_id INTEGER NOT NULL,
             item_id INTEGER NOT NULL,
             quantity INTEGER NOT NULL DEFAULT 1,
+            equipped INTEGER NOT NULL DEFAULT 0,
 
             PRIMARY KEY (
                 character_id,
@@ -774,13 +775,14 @@ def get_character_items(character_id):
     cursor.execute("""
         SELECT
             items.*,
-            character_items.quantity
+            character_items.quantity,
+            character_items.equipped
 
         FROM items
 
         JOIN character_items
         ON items.item_id =
-           character_items.item_id
+        character_items.item_id
 
         WHERE character_items.character_id = ?
 
@@ -800,8 +802,12 @@ def get_character_items(character_id):
             "rarity": row["rarity"],
             "weight": row["weight"],
             "value": row["value"],
+            "damage_dice": row["damage_dice"],
+            "damage_type": row["damage_type"],
+            "properties": row["properties"],
             "description": row["description"],
-            "quantity": row["quantity"]
+            "quantity": row["quantity"],
+            "equipped": bool(row["equipped"])
         })
 
     return inventory
@@ -856,6 +862,31 @@ def remove_item_from_character(
             character_id,
             item_id
         ))
+
+    connection.commit()
+    connection.close()
+
+def set_item_equipped(
+    character_id,
+    item_id,
+    equipped
+):
+    """
+    Updates if an item is equipped by a character
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        UPDATE character_items
+        SET equipped = ?
+        WHERE character_id = ?
+        AND item_id = ?
+    """, (
+        int(equipped),
+        character_id,
+        item_id
+    ))
 
     connection.commit()
     connection.close()

@@ -9,6 +9,9 @@ ITEMS = [
         "rarity": "Common",
         "weight": 3.0,
         "value": "15 gp",
+        "damage_dice": "1d8",
+        "damage_type": "Slashing",
+        "properties": "Versatile (1d10)",
         "description": (
             "A martial melee weapon that deals slashing damage."
         ),
@@ -20,6 +23,9 @@ ITEMS = [
         "rarity": "Common",
         "weight": 1.0,
         "value": "2 gp",
+        "damage_dice": "1d4",
+        "damage_type": "Piercing",
+        "properties": "Finesse, Light, Thrown (20/60)",
         "description": (
             "A light melee weapon that can also be thrown."
         ),
@@ -31,6 +37,9 @@ ITEMS = [
         "rarity": "Common",
         "weight": 2.0,
         "value": "25 gp",
+        "damage_dice": "1d6",
+        "damage_type": "Piercing",
+        "properties": "Ammunition (80/320), Two-Handed",
         "description": (
             "A simple ranged weapon that fires arrows."
         ),
@@ -133,6 +142,12 @@ ITEMS = [
         "rarity": "Rare",
         "weight": 3.0,
         "value": "",
+        "damage_dice": "1d8",
+        "damage_type": "Slashing",
+        "properties": (
+            "Versatile (1d10), Magical, "
+            "+2d6 Fire damage while ignited"
+        ),
         "description": (
             "A magical sword capable of producing flames when "
             "its power is activated."
@@ -145,6 +160,12 @@ ITEMS = [
         "rarity": "Very Rare",
         "weight": 3.0,
         "value": "",
+        "damage_dice": "1d8",
+        "damage_type": "Slashing",
+        "properties": (
+            "Versatile (1d10), Magical, "
+            "+1d6 Cold damage"
+        ),
         "description": (
             "A magical sword imbued with supernatural cold."
         ),
@@ -168,6 +189,12 @@ ITEMS = [
         "rarity": "Legendary",
         "weight": 3.0,
         "value": "",
+        "damage_dice": "1d8",
+        "damage_type": "Slashing",
+        "properties": (
+            "Versatile (1d10), Magical, "
+            "+3 bonus to attack and damage rolls"
+        ),
         "description": (
             "An extraordinarily powerful magical sword with "
             "exceptional cutting power."
