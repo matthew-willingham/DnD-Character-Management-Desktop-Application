@@ -561,8 +561,24 @@ class CharacterViewWindow(QWidget):
 
                     item_layout.addStretch()
 
+                    attack_button = QPushButton(
+                        "Attack"
+                    )
+
+                    attack_button.clicked.connect(
+                        lambda checked=False,
+                        weapon=item:
+                            self.open_weapon_attack(
+                                weapon
+                            )
+                    )
+
                     item_layout.addWidget(
                         equipped_box
+                    )
+
+                    item_layout.addWidget(
+                        attack_button
                     )
 
                     item_widget.setLayout(
@@ -631,6 +647,21 @@ class CharacterViewWindow(QWidget):
             if item["id"] == item_id:
                 item["equipped"] = equipped
                 break
+
+    def open_weapon_attack(self, weapon):
+        """
+        Opens the attack probability window for a weapon
+        """
+        from windows.attack_view import AttackViewWindow
+
+        self.attack_window = AttackViewWindow(
+            self.character,
+            weapon,
+            self
+        )
+
+        self.attack_window.show()
+        self.hide()
 
     # ---------------- Notes Tab ----------------
 

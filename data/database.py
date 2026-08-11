@@ -126,6 +126,7 @@ def initialize_database():
             value TEXT,
             damage_dice TEXT,
             damage_type TEXT,
+            attack_ability TEXT,
             properties TEXT,
             description TEXT NOT NULL
         )
@@ -454,7 +455,7 @@ def save_spell (spell):
             spell["casting_time"],
             spell["range"],
             spell["duration"],
-            spell.get("compenents", ""),
+            spell.get("components", ""),
             int(spell.get("concentration", False)),
             int(spell.get("ritual", False)),
             spell["description"]
@@ -653,10 +654,11 @@ def save_item(item):
                 value,
                 damage_dice,
                 damage_type,
+                attack_ability,
                 properties,
                 description
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             item["name"],
             item["category"],
@@ -665,6 +667,7 @@ def save_item(item):
             item.get("value", ""),
             item.get("damage_dice", ""),
             item.get("damage_type", ""),
+            item.get("attack_ability", ""),
             item.get("properties", ""),
             item["description"]
         ))
@@ -707,6 +710,7 @@ def get_items():
             "value": row["value"],
             "damage_dice": row["damage_dice"],
             "damage_type": row["damage_type"],
+            "attack_ability": row["attack_ability"],
             "properties": row["properties"],
             "description": row["description"]
         })
@@ -804,6 +808,7 @@ def get_character_items(character_id):
             "value": row["value"],
             "damage_dice": row["damage_dice"],
             "damage_type": row["damage_type"],
+            "attack_ability": row["attack_ability"],
             "properties": row["properties"],
             "description": row["description"],
             "quantity": row["quantity"],

@@ -11,6 +11,7 @@ ITEMS = [
         "value": "15 gp",
         "damage_dice": "1d8",
         "damage_type": "Slashing",
+        "attack_ability": "Strength",
         "properties": "Versatile (1d10)",
         "description": (
             "A martial melee weapon that deals slashing damage."
@@ -25,6 +26,7 @@ ITEMS = [
         "value": "2 gp",
         "damage_dice": "1d4",
         "damage_type": "Piercing",
+        "attack_ability": "Dexterity",
         "properties": "Finesse, Light, Thrown (20/60)",
         "description": (
             "A light melee weapon that can also be thrown."
@@ -39,6 +41,7 @@ ITEMS = [
         "value": "25 gp",
         "damage_dice": "1d6",
         "damage_type": "Piercing",
+        "attack_ability": "Dexterity",
         "properties": "Ammunition (80/320), Two-Handed",
         "description": (
             "A simple ranged weapon that fires arrows."
@@ -144,6 +147,7 @@ ITEMS = [
         "value": "",
         "damage_dice": "1d8",
         "damage_type": "Slashing",
+        "attack_ability": "Strength",
         "properties": (
             "Versatile (1d10), Magical, "
             "+2d6 Fire damage while ignited"
@@ -162,6 +166,7 @@ ITEMS = [
         "value": "",
         "damage_dice": "1d8",
         "damage_type": "Slashing",
+        "attack_ability": "Strength",
         "properties": (
             "Versatile (1d10), Magical, "
             "+1d6 Cold damage"
@@ -191,6 +196,7 @@ ITEMS = [
         "value": "",
         "damage_dice": "1d8",
         "damage_type": "Slashing",
+        "attack_ability": "Strength",
         "properties": (
             "Versatile (1d10), Magical, "
             "+3 bonus to attack and damage rolls"
