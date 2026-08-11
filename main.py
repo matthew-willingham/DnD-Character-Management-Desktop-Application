@@ -9,6 +9,7 @@ from windows.login import LogInWindow
 from data.database import (
     initialize_database,
     spell_initializer,
+    item_initializer,
 )
 
 def main():
@@ -19,6 +20,7 @@ def main():
     # Creates the required database tables before the application starts
     initialize_database()
     spell_initializer()
+    item_initializer()
 
     app = QApplication(sys.argv)
 

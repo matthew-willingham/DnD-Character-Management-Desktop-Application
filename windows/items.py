@@ -14,9 +14,14 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QAbstractItemView,
     QDialog,
+    QLineEdit,
+    QComboBox,
 )
+from PySide6.QtGui import QColor
 
 from windows.profile_logout import ProfileLogout
+from data.database import get_items
+import requests
 
 
 class ItemsWindow(QWidget):
@@ -25,8 +30,8 @@ class ItemsWindow(QWidget):
 
         self.user_id = user_id
         self.username = username
-
         self.items = []
+        self.rarity_colors = {}
 
         self.setWindowTitle(
             "D&D Character Manager - Items"
@@ -85,6 +90,53 @@ class ItemsWindow(QWidget):
 
         main_layout.addWidget(saved_label)
 
+        # ------------- Search -------------
+
+        self.search_box = QLineEdit()
+
+        self.search_box.setPlaceholderText(
+            "Search items..."
+        )
+
+        self.search_box.textChanged.connect(
+            self.filter_items
+        )
+
+        main_layout.addWidget(self.search_box)
+
+        # ------------- Filter -------------
+
+        self.category_filter = QComboBox()
+
+        self.category_filter.addItems([
+            "All",
+            "Weapon",
+            "Armor",
+            "Potion",
+            "Adventuring Gear",
+            "Wondrous Item",
+            "Ring",
+        ])
+
+        self.rarity_filter = QComboBox()
+
+        self.rarity_filter.addItems([
+            "All",
+            "Common",
+            "Uncommon",
+            "Rare",
+            "Very Rare",
+            "Legendary",
+        ])
+
+        self.category_filter.currentTextChanged.connect(
+            self.filter_items
+    )
+
+        self.rarity_filter.currentTextChanged.connect(
+            self.filter_items
+        )
+
         # ------------- Table -------------
 
         self.item_table = QTableWidget()
@@ -95,8 +147,8 @@ class ItemsWindow(QWidget):
             "Name",
             "Type",
             "Rarity",
-            "Value",
             "Weight",
+            "Value",
         ])
 
         self.item_table.setRowCount(0)
@@ -251,29 +303,99 @@ class ItemsWindow(QWidget):
             }
         """)
 
+    # ------------- Rarity Color Microservice -------------
+
+    def get_rarity_color(self, rarity):
+        """
+        Get the display color for an item rarity from the color-selector microservice.
+        """
+        rarity_key = rarity.lower().replace(" ", "_")
+
+        if rarity_key in self.rarity_colors:
+            return self.rarity_colors[rarity_key]
+        
+        try:
+            response = requests.get(
+                f"http://localhost:5558/rarity/{rarity_key}",
+                timeout=1
+            )
+
+            response.raise_for_status()
+
+            color = response.json().get(
+                "color",
+                "gray"
+            )
+
+        except requests.RequestException:
+            color = "gray"
+
+        self.rarity_colors[rarity_key] = color
+
+        return color
+
     # ------------- Item Table Functions -------------
+
+
+    def open_selected_item(self, row, column):
+        """
+        Opens the selected item in the item viewer
+        """
+        if row < 0 or row >= len(self.items):
+            return
+
+        from windows.item_view import ItemViewWindow
+
+        selected_item = self.items[row]
+
+        self.item_view_window = ItemViewWindow(
+            self.user_id,
+            self.username,
+            selected_item,
+            self
+        )
+
+        self.item_view_window.show()
+        self.hide()
 
     def add_item(self, item):
         self.items.append(item)
         self.load_items()
 
     def load_items(self):
+        """
+        Loads items from the database into the item table
+        """
+        self.items = get_items()
+
         self.item_table.setRowCount(0)
 
         for item in self.items:
             row = self.item_table.rowCount()
             self.item_table.insertRow(row)
 
+            rarity_color = self.get_rarity_color(
+                item["rarity"]
+            )
+
+            name_item = QTableWidgetItem(
+                item["name"]
+            )
+
+            name_item.setForeground(
+                QColor(rarity_color)
+            )
+
             self.item_table.setItem(
                 row,
                 0,
-                QTableWidgetItem(item["name"])
+                name_item
             )
 
             self.item_table.setItem(
                 row,
                 1,
-                QTableWidgetItem(item["type"])
+                QTableWidgetItem(item["category"])
             )
 
             self.item_table.setItem(
@@ -285,23 +407,79 @@ class ItemsWindow(QWidget):
             self.item_table.setItem(
                 row,
                 3,
-                QTableWidgetItem(str(item["value"]))
+                QTableWidgetItem(str(item["weight"]))
             )
 
             self.item_table.setItem(
                 row,
                 4,
-                QTableWidgetItem(str(item["weight"]))
+                QTableWidgetItem(str(item["value"]))
             )
 
-    def open_selected_item(self, row, column):
-        if row < 0 or row >= len(self.items):
-            return
+    def filter_items(self):
+        """
+        Filter the item table using the search box,
+        category filter, and rarity filter.
+        """
+        search_text = (
+            self.search_box.text()
+            .strip()
+            .lower()
+        )
 
-        selected_item = self.items[row]
+        selected_category = (
+            self.category_filter.currentText()
+        )
 
-        print("Selected item:", selected_item["name"])
-        print(selected_item)
+        selected_rarity = (
+            self.rarity_filter.currentText()
+        )
+
+        for row in range(
+            self.item_table.rowCount()
+        ):
+            name = (
+                self.item_table.item(row, 0)
+                .text()
+                .lower()
+            )
+
+            category = (
+                self.item_table.item(row, 1)
+                .text()
+            )
+
+            rarity = (
+                self.item_table.item(row, 2)
+                .text()
+            )
+
+            search_matches = (
+                search_text in name
+                or search_text in category.lower()
+                or search_text in rarity.lower()
+            )
+
+            category_matches = (
+                selected_category == "All"
+                or category == selected_category
+            )
+
+            rarity_matches = (
+                selected_rarity == "All"
+                or rarity == selected_rarity
+            )
+
+            visible = (
+                search_matches
+                and category_matches
+                and rarity_matches
+            )
+
+            self.item_table.setRowHidden(
+                row,
+                not visible
+            )
 
     # ------------- Profile -------------
 

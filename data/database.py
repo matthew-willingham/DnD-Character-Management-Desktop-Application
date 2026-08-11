@@ -7,6 +7,7 @@ import sqlite3
 import hashlib
 import secrets
 from data.spell_data import SPELLS
+from data.item_data import ITEMS
 
 # Stores the database in the root directory of the project
 PROJECT_DIRECTORY = os.path.dirname(
@@ -110,6 +111,41 @@ def initialize_database():
 
             FOREIGN KEY (spell_id)
                 REFERENCES spells(spell_id)
+                ON DELETE CASCADE
+        )
+    """)
+
+    # Items table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS items (
+            item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL,
+            rarity TEXT NOT NULL,
+            weight REAL NOT NULL DEFAULT 0,
+            value TEXT,
+            description TEXT NOT NULL
+        )
+    """)
+
+    # Connect items with characters
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS character_items (
+            character_id INTEGER NOT NULL,
+            item_id INTEGER NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 1,
+
+            PRIMARY KEY (
+                character_id,
+                item_id
+            ),
+
+            FOREIGN KEY (character_id)
+                REFERENCES characters(character_id)
+                ON DELETE CASCADE,
+
+            FOREIGN KEY (item_id)
+                REFERENCES items(item_id)
                 ON DELETE CASCADE
         )
     """)
@@ -336,7 +372,7 @@ def get_characters(user_id):
             "charisma": row["charisma"],
             "notes": row["notes"],
             "spells": [get_character_spells(row["character_id"])],
-            "inventory": []                 # placeholder
+            "inventory": [get_character_items(row["character_id"])],                 # placeholder
         }
 
         characters.append(character)
@@ -593,3 +629,229 @@ def spell_initializer():
     """
     for spell in SPELLS:
         save_spell(spell)
+
+# ---------------- Item Functions ----------------
+
+def save_item(item):
+    """
+    Saves an item to the item library
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            INSERT INTO items (
+                name,
+                category,
+                rarity,
+                weight,
+                value,
+                description
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            item["name"],
+            item["category"],
+            item["rarity"],
+            item.get("weight", 0),
+            item.get("value", ""),
+            item["description"]
+        ))
+
+        connection.commit()
+
+    except sqlite3.IntegrityError:
+        connection.close()
+        return False
+
+    connection.close()
+
+    return True
+
+def get_items():
+    """
+    Retrieve all items from the item library
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM items
+        ORDER BY category, name
+    """)
+
+    rows = cursor.fetchall()
+    connection.close()
+
+    items = []
+
+    for row in rows:
+        items.append({
+            "id": row["item_id"],
+            "name": row["name"],
+            "category": row["category"],
+            "rarity": row["rarity"],
+            "weight": row["weight"],
+            "value": row["value"],
+            "description": row["description"]
+        })
+
+    return items
+
+def add_item_to_character(
+    character_id,
+    item_id,
+    quantity=1
+):
+    """
+    Adds an item to a character's inventory. Quantity is increased if the same item is added more than once
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT quantity
+        FROM character_items
+        WHERE character_id = ?
+        AND item_id = ?
+    """, (
+        character_id,
+        item_id
+    ))
+
+    existing_item = cursor.fetchone()
+
+    if existing_item is None:
+        cursor.execute("""
+            INSERT INTO character_items (
+                character_id,
+                item_id,
+                quantity
+            )
+            VALUES (?, ?, ?)
+        """, (
+            character_id,
+            item_id,
+            quantity
+        ))
+
+    else:
+        cursor.execute("""
+            UPDATE character_items
+            SET quantity = quantity + ?
+            WHERE character_id = ?
+            AND item_id = ?
+        """, (
+            quantity,
+            character_id,
+            item_id
+        ))
+
+    connection.commit()
+    connection.close()
+
+def get_character_items(character_id):
+    """
+    Retrieve items in a character's inventory
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT
+            items.*,
+            character_items.quantity
+
+        FROM items
+
+        JOIN character_items
+        ON items.item_id =
+           character_items.item_id
+
+        WHERE character_items.character_id = ?
+
+        ORDER BY items.category, items.name
+    """, (character_id,))
+
+    rows = cursor.fetchall()
+    connection.close()
+
+    inventory = []
+
+    for row in rows:
+        inventory.append({
+            "id": row["item_id"],
+            "name": row["name"],
+            "category": row["category"],
+            "rarity": row["rarity"],
+            "weight": row["weight"],
+            "value": row["value"],
+            "description": row["description"],
+            "quantity": row["quantity"]
+        })
+
+    return inventory
+
+def remove_item_from_character(
+    character_id,
+    item_id,
+    quantity=1
+):
+    """
+    Removes item(s) from a character
+    """
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        SELECT quantity
+        FROM character_items
+        WHERE character_id = ?
+        AND item_id = ?
+    """, (
+        character_id,
+        item_id
+    ))
+
+    item = cursor.fetchone()
+
+    if item is None:
+        connection.close()
+        return
+
+    current_quantity = item["quantity"]
+
+    if current_quantity <= quantity:
+        cursor.execute("""
+            DELETE FROM character_items
+            WHERE character_id = ?
+            AND item_id = ?
+        """, (
+            character_id,
+            item_id
+        ))
+
+    else:
+        cursor.execute("""
+            UPDATE character_items
+            SET quantity = quantity - ?
+            WHERE character_id = ?
+            AND item_id = ?
+        """, (
+            quantity,
+            character_id,
+            item_id
+        ))
+
+    connection.commit()
+    connection.close()
+
+def item_initializer():
+    """
+    Adds the base item data to the database
+
+    """
+    for item in ITEMS:
+        save_item(item)
