@@ -514,8 +514,13 @@ class CharacterViewWindow(QWidget):
 
         if inventory:
             for item in inventory:
+                item_text = (
+                    f'{item["name"]} '
+                    f'x{item["quantity"]}'
+                )
+
                 self.inventory_list.addItem(
-                    str(item)
+                    item_text
                 )
         else:
             self.inventory_list.addItem(

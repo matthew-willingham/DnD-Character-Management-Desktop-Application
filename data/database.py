@@ -124,6 +124,9 @@ def initialize_database():
             rarity TEXT NOT NULL,
             weight REAL NOT NULL DEFAULT 0,
             value TEXT,
+            damage_dice TEXT,
+            damage_type TEXT,
+            properties TEXT,
             description TEXT NOT NULL
         )
     """)
@@ -371,8 +374,8 @@ def get_characters(user_id):
             "wisdom": row["wisdom"],
             "charisma": row["charisma"],
             "notes": row["notes"],
-            "spells": [get_character_spells(row["character_id"])],
-            "inventory": [get_character_items(row["character_id"])],                 # placeholder
+            "spells": get_character_spells(row["character_id"]),
+            "inventory": get_character_items(row["character_id"]),
         }
 
         characters.append(character)
@@ -647,15 +650,21 @@ def save_item(item):
                 rarity,
                 weight,
                 value,
+                damage_dice,
+                damage_type,
+                properties,
                 description
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             item["name"],
             item["category"],
             item["rarity"],
             item.get("weight", 0),
             item.get("value", ""),
+            item.get("damage_dice", ""),
+            item.get("damage_type", ""),
+            item.get("properties", ""),
             item["description"]
         ))
 
@@ -695,6 +704,9 @@ def get_items():
             "rarity": row["rarity"],
             "weight": row["weight"],
             "value": row["value"],
+            "damage_dice": row["damage_dice"],
+            "damage_type": row["damage_type"],
+            "properties": row["properties"],
             "description": row["description"]
         })
 

@@ -108,7 +108,7 @@ class CharactersWindow(QWidget):
 
         self.character_table.setRowCount(0)
 
-        self.character_table.setFixedHeight(115)
+        self.character_table.setFixedHeight(300)
 
         self.character_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch

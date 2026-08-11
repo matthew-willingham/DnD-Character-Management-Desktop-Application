@@ -12,10 +12,15 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QTextEdit,
     QDialog,
+    QInputDialog,
+    QMessageBox,
 )
 
 from windows.profile_logout import ProfileLogout
-
+from data.database import (
+    get_characters,
+    add_item_to_character,
+)
 
 class ItemViewWindow(QWidget):
     """
@@ -149,6 +154,26 @@ class ItemViewWindow(QWidget):
             value_label
         )
 
+        # Display weapon information only for weapons
+        if self.item.get("category") == "Weapon":
+            info_layout.addRow(
+                "Damage:",
+                QLabel(
+                    f'{self.item.get("damage_dice", "")} '
+                    f'{self.item.get("damage_type", "")}'
+                )
+            )
+
+            info_layout.addRow(
+                "Properties:",
+                QLabel(
+                    self.item.get(
+                        "properties",
+                        ""
+                    )
+                )
+            )
+
         main_layout.addLayout(
             info_layout
         )
@@ -187,6 +212,22 @@ class ItemViewWindow(QWidget):
 
         self.setLayout(
             main_layout
+        )
+
+        # ---------------- Add Item Widgets ----------------
+
+        self.add_to_character_button = QPushButton(
+            "Add to Character"
+        )
+
+        self.add_to_character_button.setFixedHeight(50)
+
+        self.add_to_character_button.clicked.connect(
+            self.add_item_to_character
+        )
+
+        main_layout.addWidget(
+            self.add_to_character_button
         )
 
         # ---------------- Styling ----------------
@@ -234,6 +275,72 @@ class ItemViewWindow(QWidget):
                 background-color: #cccccc;
             }
         """)
+
+    # ---------------- Add Item ----------------
+
+    def add_item_to_character(self):
+        """
+        Add the current item to one of the user's characters.
+        """
+        characters = get_characters(
+            self.user_id
+        )
+
+        if not characters:
+            QMessageBox.warning(
+                self,
+                "No Characters",
+                "You do not have any characters to add an item to."
+            )
+            return
+
+        character_names = [
+            character["name"]
+            for character in characters
+        ]
+
+        selected_name, accepted = QInputDialog.getItem(
+            self,
+            "Add Item",
+            "Select a character:",
+            character_names,
+            0,
+            False
+        )
+
+        if not accepted:
+            return
+
+        selected_character = next(
+            character
+            for character in characters
+            if character["name"] == selected_name
+        )
+
+        quantity, accepted = QInputDialog.getInt(
+            self,
+            "Quantity",
+            "How many would you like to add?",
+            1,
+            1,
+            999
+        )
+
+        if not accepted:
+            return
+
+        add_item_to_character(
+            selected_character["id"],
+            self.item["id"],
+            quantity
+        )
+
+        QMessageBox.information(
+            self,
+            "Item Added",
+            f'{self.item["name"]} was added to '
+            f'{selected_character["name"]}.'
+        )
 
     # ---------------- Profile ----------------
 
